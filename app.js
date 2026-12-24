@@ -1,5 +1,5 @@
 {
-const V='68',$=i=>document.getElementById(i),B=document.body.classList;
+const V='69',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -241,8 +241,8 @@ let vagval=[],gId=0,gM=null,gP=null;
 const valda=()=>({undvik:vagval.filter(x=>x.v<0).flatMap(x=>x.keys),garna:vagval.filter(x=>x.v>0).flatMap(x=>x.keys)});
 function ritaVal(){if(!ready)return;map.getSource('vagval').setData({type:'FeatureCollection',features:vagval.map(x=>({type:'Feature',properties:{v:x.v},geometry:{type:'LineString',coordinates:x.line}}))})}
 function gataBort(){if(gM){gM.remove();gM=null}if(ready)map.getSource('gata').setData(empty)}
-function gataVid(p){if(running||editing||regnar||valjer||busy||!ready)return;const q=map.unproject(p);gP=[q.lng,q.lat];tyst=Date.now();worker.postMessage({t:'gata',id:++gId,lon:gP[0],lat:gP[1]})}
-function gataNamn(L){let b=.025,n='';const M=L[L.length>>1];for(const f of map.querySourceFeatures('openmaptiles',{sourceLayer:'transportation_name'})){const p=f.properties,m=p['name:sv']||p.name;if(!m)continue;const G=f.geometry.type==='LineString'?[f.geometry.coordinates]:f.geometry.type==='MultiLineString'?f.geometry.coordinates:[];if(!G.length)continue;const d=narmast({g:G},gP)[0]+narmast({g:G},M)[0]*.15;if(d<b){b=d;n=m}}return n}
+function gataVid(p){if(running||editing||regnar||valjer||busy||!ready)return;const q=map.unproject(p);gP=[q.lng,q.lat];tyst=Date.now();worker.postMessage({t:'gata',id:++gId,lon:gP[0],lat:gP[1],r:Math.max(30,Math.min(400,24*78271*Math.cos(gP[1]*Math.PI/180)/2**map.getZoom()))})}
+function gataNamn(L){const gP=L[L.length>>1];let b=.025,n='';const M=L[L.length>>1];for(const f of map.querySourceFeatures('openmaptiles',{sourceLayer:'transportation_name'})){const p=f.properties,m=p['name:sv']||p.name;if(!m)continue;const G=f.geometry.type==='LineString'?[f.geometry.coordinates]:f.geometry.type==='MultiLineString'?f.geometry.coordinates:[];if(!G.length)continue;const d=narmast({g:G},gP)[0]+narmast({g:G},M)[0]*.15;if(d<b){b=d;n=m}}return n}
 function gataSvar(m){if(m.id!==gId||!m.g||running||editing)return;gataBort();tyst=Date.now();const{line,keys:k}=m.g,S_=new Set(k),fore=vagval.find(x=>x.keys.filter(q=>S_.has(q)).length>Math.min(x.keys.length,k.length)*.5),L=fore?fore.line:line;map.getSource('gata').setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:L}});
  const E=el('vval'),val=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=e=>{e.stopPropagation();f();kv.set('vagval',vagval);gataBort();ritaVal();stangKort();if(start&&!busy)ask()};E.append(b)},ny=v=>()=>{if(fore)fore.v=v;else vagval.unshift({at:Date.now(),v,n:gataNamn(line),line,keys:k})};
  if(!fore||fore.v>0)val('Undvik',ny(-1));if(!fore||fore.v<0)val('Gärna',ny(1));if(fore)val('Ta bort',()=>{vagval.splice(vagval.indexOf(fore),1)});
