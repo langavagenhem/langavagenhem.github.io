@@ -123,10 +123,10 @@ class H(osmium.SimpleHandler):
         m = mjuk(t, h); f = (1 if m else 0) | (2 if t.get("lit") == "yes" else 0) | (4 if walk else 0) | (8 if t.get("footway") == "crossing" or t.get("cycleway") == "crossing" else 0) | (512 if any(s.rel.rel[i][1] != "mtb" for i in s.rel.of.get(w.id, ())) else 0)
         if not m and not sf and h in ("path", "track"): s.stat["rättat till asfalt"] += L
         if m and t.get("name") and h in ("residential", "unclassified", "tertiary", "living_street", "pedestrian"): s.gata[t.get("name") + " (" + sf + ")"] += L
-        if len(pp) > 1: s.prov.append((h, sf, L, t.get('bicycle') == 'designated' or bool(t.get('segregated')), t.get('lit'), t.get('footway'), t.get('tracktype'), t.get('smoothness'), bool(t.get('name')), t.get('maxspeed'), t.get('width'), t.get('service'), pp))
         p = s.pts(w.nodes)
         if len(p) > 1:
             n = t.get("name", ""); i = len(s.ways); s.ways.append((CLS[h], f, p))
+            s.prov.append((h, sf, L, t.get("bicycle") == "designated" or bool(t.get("segregated")), t.get("lit") or "?", t.get("footway") or t.get("service") or "", t.get("tracktype") == "grade1" or t.get("smoothness") in ("excellent", "good"), bool(n)))
             # spår och leder som är ritade på kartan men inte samlade som en led
             if w.id not in s.rel.of and CLS[h] in (0, 1, 2, 4, 5):
                 if GEN.fullmatch(n.strip()): s.lys.append(i); s.gen.add(i)
@@ -139,6 +139,35 @@ class H(osmium.SimpleHandler):
             for r in a.outer_rings(): s.g.draw(s.pts(r), [s.pts(i) for i in a.inner_rings(r)], bit)
         if a.tags.get("natural") == "water":
             for r in a.outer_rings(): line(s.water, s.pts(r))
+# Underlag som saknas i kartan: först det som vägen hänger ihop med, sedan vad som är vanligast på likadana vägar i trakten
+def underlag(ways, prov, env, dolda=()):
+    n = len(prov); vet = [None if (not a[1] or i in dolda) else bool(SOFT.search(a[1])) for i, a in enumerate(prov)]
+    om = [("stad" if v & 4 else "skog" if v & 2 else "natur" if v & 1 else "annat") for v in (env(*w[2][len(w[2]) // 2]) for w in ways)]
+    def nycklar(i):
+        h, _, _, gc, lit, fw, jamn, namn = prov[i]; e = om[i]; return [(h, e, gc, lit, fw, namn), (h, e, gc, fw, namn), (h, e, gc, fw), (h, e, gc), (h, gc), (h,)]
+    T = collections.defaultdict(lambda: [0, 0])
+    for i in range(n):
+        if vet[i] is not None:
+            for k in nycklar(i): T[k][vet[i]] += prov[i][2]
+    def vanligt(i):
+        if prov[i][6]: return False
+        for k in nycklar(i):
+            a, b = T[k]
+            if a + b >= 3: return b > a
+        return prov[i][0] in ("path", "track", "bridleway")
+    nod = collections.defaultdict(list)
+    for i, w in enumerate(ways):
+        for q in (w[2][0], w[2][-1]): nod[q].append(i)
+    svar = vet[:]; slakt = lambda i: (prov[i][0], prov[i][3], prov[i][5] in ("sidewalk", "crossing"))
+    for varv in range(6):
+        nya = {}
+        for i in range(n):
+            if svar[i] is not None or prov[i][6]: continue
+            r = [svar[j] for q in (ways[i][2][0], ways[i][2][-1]) for j in nod[q] if j != i and svar[j] is not None and slakt(j) == slakt(i)]
+            if r and len(set(r)) == 1: nya[i] = r[0]
+        if not nya: break
+        for i, v in nya.items(): svar[i] = v
+    return [vanligt(i) if v is None else v for i, v in enumerate(svar)]
 # Dricksvatten och toaletter
 class Plats(osmium.SimpleHandler):
     def __init__(s): super().__init__(); s.p = []
@@ -196,33 +225,16 @@ for f in FILES:
         led.append({"n": n, "t": "motion" if sp else "vandring", "km": round(L, 1), "rund": sum(v % 2 for v in ends.values()) <= 2 and L < 15, "g": [[[round(x, 5), round(y, 5)] for x, y in simp(p)] for p in ps]}); extra |= set(ids); nya.append((n, round(L, 1)))
     print("nya utan led:", nya); print({k: round(v) for k, v in h.stat.most_common(14)}); print("rättat km", round(h.stat["rättat till asfalt"], 1)); print("gator märkta som grus:", ", ".join(f"{k} {v:.1f}" for k, v in h.gata.most_common(150)))
     import random
-    def om(q):
-        v = h.g.at(*q[len(q)//2]); return ('stad' if v & 4 else 'skog' if v & 2 else 'natur' if v & 1 else 'annat')
-    T = collections.defaultdict(lambda: [0, 0, 0]); FEL = collections.Counter()
-    hard = lambda s_: not SOFT.search(s_)
-    ytor_ = collections.Counter()
-    for a in h.prov:
-        hw, sf, L, des, lit, fw, tt, sm, na, ms, wd, sv, q = a; e = om(q)
-        ytor_[(hw, sf)] += L
-        for k in [(hw, e), (hw, e, 'gc' if des else '-', 'ljus' if lit == 'yes' else 'mork' if lit == 'no' else '?'), (hw, 'fw=' + str(fw)), (hw, 'sv=' + str(sv)) if hw == 'service' else (hw, 'namn' if na else 'utan namn', e)]:
-            T[k][0 if not sf else 1 if hard(sf) else 2] += L
-    print('=== underlag km: okant, hart, mjukt, andel mjukt')
-    for k, v in sorted(T.items(), key=lambda x: str(x[0])):
-        if sum(v) > 4: print('M', '|'.join(map(str, k)), *[round(x, 1) for x in v], round(100 * v[2] / (v[1] + v[2])) if v[1] + v[2] > .5 else '-')
-    print('Y', '; '.join(f'{k[0]} {k[1] or "?"} {v:.0f}' for k, v in ytor_.most_common(70)))
-    # grannar: om en vag utan underlag hanger ihop med vagar som har det
-    nod = collections.defaultdict(list)
-    for i, a in enumerate(h.prov):
-        for q in (a[-1][0], a[-1][-1]): nod[q].append(i)
-    ratt = collections.Counter(); 
-    for i, a in enumerate(h.prov):
-        if not a[1]: continue
-        r = [(h.prov[j][0] == a[0], hard(h.prov[j][1])) for q in (a[-1][0], a[-1][-1]) for j in nod[q] if j != i and h.prov[j][1]]
-        sam = [x[1] for x in r if x[0]]
-        if sam and len(set(sam)) == 1: ratt[(a[0], 'granne', sam[0] == hard(a[1]))] += a[2]
-        elif sam: ratt[(a[0], 'oense', hard(a[1]))] += a[2]
-    print('G', '; '.join(f'{k} {v:.0f}' for k, v in sorted(ratt.items(), key=str) if v > 2))
-    h.ways = [(c, fl | (512 if i in extra else 0), p) for i, (c, fl, p) in enumerate(h.ways)]
+    random.seed(7); kanda = [i for i, a in enumerate(h.prov) if a[1] and a[0] not in ("primary", "secondary", "tertiary")]; dolda = set(random.sample(kanda, len(kanda) // 5)); prov = underlag(h.ways, h.prov, h.g.at, dolda); P = collections.defaultdict(lambda: [0, 0, 0, 0, 0])
+    for i in dolda:
+        a = h.prov[i]; ratt = bool(SOFT.search(a[1])); gammal = a[0] == "track" and not a[6] or a[0] == "path" and not (a[3] or a[6])
+        for k in (a[0], "alla"): x = P[k]; x[0] += a[2]; x[1] += a[2] * (gammal == ratt); x[2] += a[2] * (prov[i] == ratt); x[3] += a[2] * ratt; x[4] += a[2] * prov[i]
+    for k, x in sorted(P.items(), key=lambda q: -q[1][0]): print(f"PROV {k}: {x[0]:.0f} km, förut {100 * x[1] / x[0]:.0f} % rätt, nu {100 * x[2] / x[0]:.0f} % rätt, grus i verkligheten {100 * x[3] / x[0]:.0f} %, gissat {100 * x[4] / x[0]:.0f} %")
+    svar = underlag(h.ways, h.prov, h.g.at); andrat = collections.Counter()
+    for a, w, v in zip(h.prov, h.ways, svar):
+        if bool(w[1] & 1) != v: andrat[(a[0], "till grus" if v else "till asfalt")] += a[2]
+    print("ANDRAT", "; ".join(f"{k[0]} {k[1]} {v:.0f}" for k, v in andrat.most_common(20)))
+    h.ways = [(c, fl & ~1 | (1 if v else 0) | (512 if i in extra else 0), p) for i, ((c, fl, p), v) in enumerate(zip(h.ways, svar))]
     def env(lon, lat):
         v = h.g.at(lon, lat)
         return (128 if v & 4 else 64 if v & 1 else 0) | (256 if v & 2 and not v & 4 else 0)
