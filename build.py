@@ -8,6 +8,12 @@ OUT, FILES = sys.argv[1], sys.argv[2:]
 CLS = {k: i for i, k in enumerate("footway path cycleway pedestrian track bridleway living_street residential service unclassified road tertiary secondary primary steps".split())}
 SOFT = re.compile("gravel|ground|dirt|unpaved|compacted|earth|grass|sand|woodchips")
 BIGROAD = {"motorway", "trunk", "primary", "secondary"}
+# Saknas underlag gissar vi: märkt gång- och cykelväg är asfalt, annan stig och traktorväg är grus
+def mjuk(t, h):
+    sf = t.get("surface", "")
+    if sf: return bool(SOFT.search(sf))
+    if h == "track": return t.get("tracktype") != "grade1"
+    return h == "path" and not (t.get("bicycle") == "designated" or t.get("segregated") or t.get("smoothness") in ("excellent", "good"))
 def cell(lon, lat): return (round(lat / .0005), round(lon / .001))
 def tile(p): return (math.floor(round(p[1] * 1e6) / 50000), math.floor(round(p[0] * 1e6) / 100000))
 def line(cells, pts):
@@ -94,7 +100,7 @@ def slingor(ways):
 def km(p): return sum(math.hypot((a[0] - b[0]) * 111.585 * math.cos(math.radians(a[1])), (a[1] - b[1]) * 111.335) for a, b in zip(p, p[1:]))
 class H(osmium.SimpleHandler):
     def __init__(s, grid, rel):
-        super().__init__(); s.rel = rel; s.led = collections.defaultdict(list); s.g = grid; s.lys = []; s.gen = set(); s.namn = collections.defaultdict(list); s.stat = collections.Counter(); s.idx = {}; s.water = set(); s.loud = set(); s.ways = []
+        super().__init__(); s.rel = rel; s.led = collections.defaultdict(list); s.g = grid; s.lys = []; s.gen = set(); s.namn = collections.defaultdict(list); s.stat = collections.Counter(); s.gata = collections.Counter(); s.idx = {}; s.water = set(); s.loud = set(); s.ways = []
     def pts(s, nodes): return [(n.lon, n.lat) for n in nodes if n.location.valid()]
     def way(s, w):
         if w.id in s.rel.of:
@@ -114,7 +120,9 @@ class H(osmium.SimpleHandler):
         if t.get("footway") == "sidewalk" and t.get("access") == "private": return
         sf = t.get("surface", "")
         walk = any(t.get(k) in ("both", "left", "right", "yes") for k in ("sidewalk", "sidewalk:both", "sidewalk:left", "sidewalk:right"))
-        f = (1 if SOFT.search(sf) or (not sf and h in ("path", "track")) else 0) | (2 if t.get("lit") == "yes" else 0) | (4 if walk else 0) | (8 if t.get("footway") == "crossing" or t.get("cycleway") == "crossing" else 0) | (512 if any(s.rel.rel[i][1] != "mtb" for i in s.rel.of.get(w.id, ())) else 0)
+        m = mjuk(t, h); f = (1 if m else 0) | (2 if t.get("lit") == "yes" else 0) | (4 if walk else 0) | (8 if t.get("footway") == "crossing" or t.get("cycleway") == "crossing" else 0) | (512 if any(s.rel.rel[i][1] != "mtb" for i in s.rel.of.get(w.id, ())) else 0)
+        if not m and not sf and h in ("path", "track"): s.stat["rättat till asfalt"] += L
+        if m and t.get("name") and h in ("residential", "unclassified", "tertiary", "living_street", "pedestrian"): s.gata[t.get("name") + " (" + sf + ")"] += L
         p = s.pts(w.nodes)
         if len(p) > 1:
             n = t.get("name", ""); i = len(s.ways); s.ways.append((CLS[h], f, p))
@@ -185,7 +193,7 @@ for f in FILES:
         if L < .6 or n.lower() in redan: continue
         ends = collections.Counter(q for p in ps for q in (p[0], p[-1])); sp = re.search("elljus|eljus|motion|jogging|löpar", n, re.I)
         led.append({"n": n, "t": "motion" if sp else "vandring", "km": round(L, 1), "rund": sum(v % 2 for v in ends.values()) <= 2 and L < 15, "g": [[[round(x, 5), round(y, 5)] for x, y in simp(p)] for p in ps]}); extra |= set(ids); nya.append((n, round(L, 1)))
-    print("nya utan led:", nya); print({k: round(v) for k, v in h.stat.most_common(14)})
+    print("nya utan led:", nya); print({k: round(v) for k, v in h.stat.most_common(14)}); print("rättat km", round(h.stat["rättat till asfalt"], 1)); print("gator märkta som grus:", ", ".join(f"{k} {v:.1f}" for k, v in h.gata.most_common(150)))
     h.ways = [(c, fl | (512 if i in extra else 0), p) for i, (c, fl, p) in enumerate(h.ways)]
     def env(lon, lat):
         v = h.g.at(lon, lat)
