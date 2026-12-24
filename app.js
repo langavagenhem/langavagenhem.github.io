@@ -1,5 +1,5 @@
 {
-const V='64',$=i=>document.getElementById(i),B=document.body.classList;
+const V='65',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -323,8 +323,8 @@ function namnge(){if(!ready||!routes.length)return;for(const f of map.querySourc
  if(!OD.size)return;const tagna=new Set(routes.filter(R=>R.delar||R.namn).map(namnet));let nytt=false;
  for(const R of routes){if(R.delar||R.namn)continue;const s=R.line[0],K=[];for(const [n,[p,vikt]] of OD){let b=9,at=null;for(let i=0;i<R.line.length;i+=3){const d=dist(R.line[i],p);if(d<b){b=d;at=R.line[i]}}if(b<.75)K.push([n,dist(at,s)*vikt-b*1.2])}
   K.sort((a,b)=>b[1]-a[1]);let n=K.map(x=>x[0]).find(x=>!tagna.has(x));if(!n&&K.length>1){for(let a=0;a<K.length&&!n;a++)for(let b=a+1;b<K.length&&!n;b++){const x=K[a][0]+' och '+K[b][0];if(!tagna.has(x))n=x}}if(!n&&K.length)n=K[0][0];if(n){R.namn=n;tagna.add(n);nytt=true}}
- if(nytt){if(kortN)cards();rad();fyll();keep()}}
-map.on('idle',()=>{if(routes.some(R=>!R.delar&&!R.namn))namnge()});
+ if(nytt){if(kortN)cards();rad();keep()}fyll()}
+map.on('idle',()=>{if(OD.size<3||routes.some(R=>!R.delar&&!R.namn))namnge()});
 let faktaN='';
 function fakta(){const R=routes[cur],M=$('fakta');kurv();if(!R){M.textContent=faktaN='';visaMening(null);return}const F=document.createElement('div');let g=null;const rut=()=>{g=el('rut')},slut=()=>{if(g.childNodes.length)F.append(g)},cell=(t,v,a)=>{const c=el('cell'),s=document.createElement('span'),b=document.createElement('b');s.textContent=t;tal(b,v);c.append(s,b);if(a!==undefined){const u=document.createElement('u'),i=document.createElement('i');i.style.width=Math.round(a*100)+'%';u.append(i);c.append(u)}g.append(c)},P=(t,v)=>v===undefined||cell(t,Math.round(v*100)+' %',v);
  rut();g.classList.add('tre');const sub=t=>{const e=document.createElement('em');e.textContent=t;g.lastChild.append(e)},nu=Date.now(),sol=VD&&VD.ner.find(x=>x>nu&&x<nu+108e5),T=RD||VD&&VD.prog,W=regn();
@@ -514,13 +514,23 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)nyast()});
 // Jonathan springer 5 minuter per kilometer. Under rundan gäller den verkliga farten.
 const takt=()=>{const t=running&&gjort>.3?sek()/gjort:300;return t>150&&t<1200?t:300};
 function vatt(R){const nu=Date.now(),n=Math.max(1,Math.ceil(R.km*takt()/300)),c=langs(R),T=c[c.length-1],met=RD&&RD.r||VD&&VD.prog&&VD.prog.r,o=[];for(let i=0;i<=n;i++){const t=nu+i*FEM,k=c.findIndex(v=>v>=T*i/n-1e-6),p=R.line[k<0?c.length-1:k];let mm=0;if(RG.bild&&nu-RG.t<18e5){const q=radarPx(p[0],p[1]),v=styrka(q[0],q[1],(t-RG.t)/FEM);if(v>7)mm=Math.max(.06,(10**(v/10)/200)**(1/1.5))}if(met)for(const x of met)if(Math.abs(x[0]-t)<=(met===(RD&&RD.r)?15e4:45e4)&&x[1]>=.1)mm=Math.max(mm,x[1]);o.push(mm)}return o}
-function mening(R,V_){const a=[],b=[],kn=R.h&&R.h.upp/R.km,s=R.soft;
- if(R.h)a.push(kn<3.5?'platt':kn<9?'böljande':kn<16?'kuperat':'backigt');if(s>=.65)a.push(R.h?'på grus':'mest grus');else if(s<=.25)a.push(R.h?'på asfalt':'mest asfalt');
- if(R.water>=.45)a.push('längs vattnet');else if(R.skog>=.4)a.push('genom skog');else if(R.stad>=.6)a.push('genom stan');else if(R.natur>=.6)a.push('i naturen');
- const T=RD||VD&&VD.prog,sno=T&&T.temp<=.5,w=V_||vatt(R),n=w.length-1,vat=w.map(x=>x>.05),i=vat.indexOf(true);
- if(i>=0){const m=Math.max(...w),ord=sno?(m<.5?'lätt snöfall':'snö'):m<.2?'duggregn':m<.7?'lätt regn':m<4?'regn':'kraftigt regn',k=vat.filter(Boolean).length/(n+1),sist=vat.lastIndexOf(true);b.push(k>=.75?ord+' hela vägen':i===0?ord+' i början':i/n>=.8?ord+' på slutet':ord+' efter '+Math.max(1,Math.round(R.km*i/n))+'\u00a0km')}
- if(VD){const nu=Date.now(),d0=natt(nu),d1=natt(nu+R.km*takt()*1e3);if(d0||d1)b.push(R.lit>=.7?'upplyst i mörkret':d0&&d1?'mörkt hela vägen':d1?'mörkt på slutet':'mörkt i början');if(VD.v>=3.4){const m=medvind(R);b.push(VD.v>=9?'blåsigt':m>.2?'medvind hem':m<-.2?'motvind hem':'');if(!b[b.length-1])b.pop()}}
- const S=x=>x?x[0].toUpperCase()+x.slice(1)+'.':'';return[S(a.join(' ')),S(b.slice(0,2).join(' och ').replace(/ (hela vägen|på slutet|i början)( och .* \1)$/,'$2'))].filter(Boolean).join(' ')}
+// Platserna man passerar, i ordning, med hur långt bort de ligger från start
+function passerar(R){const c=langs(R),s=R.line[0],o=[];for(const [n,[p]] of OD){if(/^(Kalmar|Stockholm)$/.test(n))continue;let b=9,k=0,at=s;for(let i=0;i<R.line.length;i+=2){const d=dist(R.line[i],p);if(d<b){b=d;k=c[i];at=R.line[i]}}if(b<.4)o.push({n,b,k,bort:dist(at,s)})}return o.sort((a,b)=>a.k-b.k)}
+// Brantaste kilometern: hur mycket den stiger och var den börjar
+function backe(R){const p=R.h&&R.h.p;if(!p)return null;const n=p.length-1,w=Math.max(2,Math.round(n/R.km));let m=[0,0];for(let i=0;i<n;i++){let lo=p[i];for(let q=i+1;q<=Math.min(n,i+w);q++)if(p[q]-lo>m[0])m=[p[q]-lo,i]}return{upp:m[0],km:m[1]/n*R.km}}
+function grusdel(R){const Y=R.ytor;if(!Y)return null;const T=Y.reduce((a,x)=>a+x[0],0),g=[0,0,0];let d=0;for(const [l,s] of Y){if(s)for(let i=0;i<3;i++)g[i]+=Math.max(0,Math.min(d+l,T*(i+1)/3)-Math.max(d,T*i/3));d+=l}return g.map(x=>x/(T/3))}
+// Rundan i ord: vart den går, var gruset och backen ligger, och hur vädret blir medan man springer
+function mening(R,V_){const S=x=>x?x[0].toUpperCase()+x.slice(1)+'.':'',kn=R.h&&R.h.upp/R.km,km_=x=>Math.max(1,Math.round(x))+'\u00a0km';
+ let a=(R.h?(kn<3.5?'platt':kn<9?'böljande':kn<16?'kuperad':'backig')+' runda':'runda')+(R.water>=.45?' längs vattnet':R.skog>=.4?' genom skog':R.stad>=.6?' genom stan':R.natur>=.6?' i naturen':'');
+ const P=passerar(R),bort=P.reduce((m,x)=>!m||x.bort>m.bort?x:m,null),hem=bort&&P.filter(x=>x.k>bort.k+.8&&x.k<R.km-.4&&x.bort>.35&&x.n!==bort.n).sort((x,y)=>x.b-y.b)[0];
+ if(bort&&bort.bort>.6)a+=', ut mot '+bort.n+(hem?' och hem '+(hem.b<.22?'genom ':'förbi ')+hem.n:' och tillbaka');
+ const g=grusdel(R),B=backe(R),s=R.soft;let b='';
+ if(s>=.8)b='grus nästan hela vägen';else if(s<=.15)b='asfalt nästan hela vägen';else if(g){const[x,y,z]=g,h=.62,l=.42;b=x>=h&&z<=l?'mest grus först, asfalt på slutet':x<=l&&z>=h?'asfalt först, grus på slutet':y>=h&&x<=l&&z<=l?'gruset ligger i mitten':x>=h&&z>=h&&y<=l?'grus i början och slutet':s>=.55?'mest grus':s<=.4?'mest asfalt':'lika delar grus och asfalt'}
+ if(B&&B.upp>=14){const q=B.km<.6?'direkt från start':'efter '+km_(B.km);b=b?b+', och längsta backen kommer '+q:'längsta backen kommer '+q}
+ const T=RD||VD&&VD.prog,sno=T&&T.temp<=.5,w=V_||vatt(R),n=w.length-1,vat=w.map(x=>x>.05),i=vat.indexOf(true),c=[];
+ if(i>=0){const m=Math.max(...w),ord=sno?(m<.5?'lätt snöfall':'snö'):m<.2?'duggregn':m<.7?'lätt regn':m<4?'regn':'kraftigt regn',k=vat.filter(Boolean).length/(n+1);c.push(k>=.75?ord+' hela vägen':i===0?ord+' i början':i/n>=.8?ord+' på slutet':ord+' efter '+km_(R.km*i/n))}else if(T||V_)c.push('uppehåll');
+ if(VD){const nu=Date.now(),d0=natt(nu),d1=natt(nu+R.km*takt()*1e3);if(d0||d1)c.push(R.lit>=.7?'upplyst i mörkret':d0&&d1?'mörkt hela vägen':d1?'mörkt på slutet':'mörkt i början');if(VD.v>=3.4){const m=medvind(R);c.push(VD.v>=9?'blåsigt':m>.2?'medvind hem':m<-.2?'motvind hem':'växlande vind')}else c.push(VD.v<1.5?'vindstilla':'svag vind')}
+ return[S(a),S(b),S(c.slice(0,2).join(' och ').replace(/ (hela vägen|på slutet|i början)( och .* \1)$/,'$2'))].filter(Boolean).join(' ')}
 let menT='';function visaMening(R){let t='';if(R)try{t=mening(R)}catch(e){console.log('mening',''+e)}if(t===menT&&(menH||!t))return;const forst=!menT;menT=t;const p=$('men').firstChild;p.textContent=t;menH=t?p.offsetHeight:0;S.style.setProperty('--mh',menH+'px');if(!forst&&t)rors(p,[{opacity:.2},{opacity:1}],{duration:380});if(!running&&!valjer&&!regnar&&!S.dataset.haller&&step&&step<3)put(stops()[step],true)}
-Object.assign(window._regn,{mening:(o,v)=>mening({...routes[cur],...o},v)});
+Object.assign(window._regn,{alla:()=>routes.map(R=>namnet(R)+': '+mening(R)),mening:(o,v)=>mening({...routes[cur],...o},v)});
 }
