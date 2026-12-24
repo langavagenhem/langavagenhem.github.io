@@ -1,5 +1,5 @@
 {
-const V='50',$=i=>document.getElementById(i),B=document.body.classList;
+const V='51',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -29,7 +29,7 @@ const S=$('sheet');let step=1,vis=0;
 const seg=x=>{const d=HH()*.16;return(1-1/(x*.55/d+1))*d};
 const luft=()=>parseFloat(getComputedStyle($('body')).paddingBottom)-24>4?20:14;
 const topp_=()=>$('matt').offsetHeight;
-const stops=()=>{const H=HH(),rad=radH()&&!running?26:0,g0=running?72:64+($('info').textContent&&$('rad').hidden?22:0),g=running?70:90+rad-(valjer?12:0),b=$('body'),mid=running||valjer?$(running?'ask':'ny').offsetHeight:$('plan').offsetHeight&&$('cards').offsetHeight+($('kurv').hidden?0:20+(parseFloat($('kurv').style.getPropertyValue('--h1'))||0)),safe=parseFloat(getComputedStyle(b).paddingBottom)-24;return[g0+luft(),Math.min(H*.72,g+8+mid+safe*.6),H*.9]};
+const stops=()=>{const H=HH(),rad=radH()&&!running?26:0,g0=running?72:64+($('info').textContent&&$('rad').hidden?22:0),g=running?70:90+rad-(valjer?12:0),b=$('body'),mid=running||valjer?$(running?'ask':'ny').offsetHeight:$('plan').offsetHeight&&$('cards').offsetHeight+($('kurv').hidden?0:58),safe=parseFloat(getComputedStyle(b).paddingBottom)-24;return[g0+luft(),Math.min(H*.72,g+8+mid+safe*.6),H*.9]};
 const put=(v,snap)=>{vis=v;S.classList.toggle('snap',!!snap);B.toggle('snapv',!!snap);{const p=Math.max(0,Math.min(1,(v-stops()[0])/90)),g=14*(1-p);S.style.setProperty('--rad',(radH()&&!running?($('rad').hidden?22:26*p):0)+'px');S.style.setProperty('--p',running?1:p);{const a=stops(),k=(x,y)=>Math.max(0,Math.min(1,(v-x)/Math.max(1,y-x)));S.style.setProperty('--q',k(a[0],a[1]).toFixed(3));S.style.setProperty('--r',(running?k(a[0],a[1]):k(a[1],a[2])).toFixed(3))}S.classList.toggle('vid',p>.35||running);S.style.left=S.style.right=g+'px';S.style.height=(p<1?v-luft()*(1-p):HH()*.9+2)+'px';S.style.borderRadius=p<1?(running?'36px':'32px'):'32px 32px 0 0'}S.style.transform=`translateY(${HH()-v}px)`;$('body').style.opacity=step===0||snap===undefined?Math.max(0,Math.min(1,(v-stops()[0])/110)):1;$('rest').style.opacity=Math.max(0,Math.min(1,(v-stops()[1])/70));document.documentElement.style.setProperty('--v',Math.min(v,HH()*.68)+'px')};
 // Allt i panelen fylls i förväg, så att inget dyker upp medan man drar
 $('body').addEventListener('scroll',()=>$('body').classList.toggle('rullad',$('body').scrollTop>2),{passive:true});
@@ -94,7 +94,7 @@ const meM=new maplibregl.Marker({subpixelPositioning:true,element:el('me')});meM
 const MJUK='cubic-bezier(.32,.72,0,1)',rors=(e,k,o)=>{if(!lugnt.matches&&e.animate)e.animate(k,{easing:MJUK,...o})};
 const satt=m=>{if(!m._map)m.addTo(map)};let letarNu=false;const letar=()=>{const v=valjer;if(!v)say(sel.km+' km');letarNu=true;B.add('letar');$('len').setAttribute('aria-label','Letar rundor')};
 const say=(a,b='',val=false)=>{if(!val&&letarNu){letarNu=false;B.remove('letar');$('len').removeAttribute('aria-label')}if(valjer&&!val)return;const L=$('len'),fore_=L.textContent,m=/^(\d+(?:,\d+)?)( .*km)$/.exec(a);L.className=m?'tal':'';L.textContent='';if(m){const s=document.createElement('b');s.textContent=m[1];L.append(s,m[2])}else L.textContent=a;$('info').textContent=b;rad();if(!val&&!running&&fore_&&fore_!==a)rors(L,[{opacity:.2,filter:'blur(4px)'},{opacity:1,filter:'blur(0)'}],{duration:380})};
-const rad=()=>{const R=routes[cur],r=$('rad'),vis_=!running&&!valjer&&vald<0&&!!R&&R.soft!==undefined&&!$('info').textContent;r.hidden=!vis_;if(!vis_)return;const a=sel.feel==='asfalt',p=Math.round(R.soft*100),v=a?100-p:p,h=ikon(a?'asfalt':'grus')+`<span>${v} %</span>`+(R.h?ikon('backigt')+`<span>${R.h.upp} m</span>`:'');if(r.dataset.h!==h){r.dataset.h=h;r.innerHTML=h;r.setAttribute('aria-label',`${v} % ${a?'asfalt':'grus'}`+(R.h?`, ${R.h.upp} meter stigning`:''))}};
+const rad=()=>{const R=routes[cur],r=$('rad'),vis_=!running&&!valjer&&vald<0&&!!R&&R.soft!==undefined&&!$('info').textContent;r.hidden=!vis_;$('namn').textContent=vis_?namnet(R):'';if(!vis_)return;const a=sel.feel==='asfalt',p=Math.round(R.soft*100),v=a?100-p:p,h=ikon(a?'asfalt':'grus')+`<span>${v} %</span>`+(R.h?ikon('backigt')+`<span>${R.h.upp} m</span>`:'');if(r.dataset.h!==h){r.dataset.h=h;r.innerHTML=h;r.setAttribute('aria-label',`${v} % ${a?'asfalt':'grus'}`+(R.h?`, ${R.h.upp} meter stigning`:''))}};
 const radH=()=>$('info').textContent||!$('rad').hidden;
 const skelett=()=>{const C=$('cards');C.hidden=false;if(C.querySelector('.sken')){if(step===1)put(stops()[1],true);return}kortN=null;C.innerHTML='<button class="sken" tabindex="-1" aria-hidden="true"></button>'.repeat(4);if(step===1)put(stops()[1],true)};
 const pct=v=>Math.round(v*100)+' % ';
@@ -130,12 +130,12 @@ const glesa=(P,e)=>{if(P.length<3)return P;const [x1,y1]=P[0],[x2,y2]=P[P.length
 const mjukt=P=>{const p=glesa(P,.9),f=v=>v.toFixed(1);if(p.length<2)return'';let d='M'+f(p[0][0])+' '+f(p[0][1]);for(let i=1;i<p.length-1;i++)d+=`Q${f(p[i][0])} ${f(p[i][1])} ${f((p[i][0]+p[i+1][0])/2)} ${f((p[i][1]+p[i+1][1])/2)}`;const z=p[p.length-1];return d+'L'+f(z[0])+' '+f(z[1])};
 const mittI=(C,b,mjuk)=>C.scrollTo({left:b.offsetLeft-(C.clientWidth-b.offsetWidth)/2,behavior:mjuk&&!lugnt.matches?'smooth':'auto'});
 function cards(){const C=$('cards'),L=routes.map(R=>R.line);C.hidden=!routes.length;
- if(kortN&&kortN.length===L.length&&L.every((l,i)=>l===kortN[i])){routes.forEach((R,i)=>{const b=C.children[i];b.classList.toggle('c',i===cur);b.setAttribute('aria-pressed',i===cur);b.setAttribute('aria-label',kortText(R))});return}
+ if(kortN&&kortN.length===L.length&&L.every((l,i)=>l===kortN[i])){routes.forEach((R,i)=>{const b=C.children[i];b.classList.toggle('c',i===cur);b.setAttribute('aria-pressed',i===cur);b.setAttribute('aria-label',kortText(R));if(b.lastChild.textContent!==namnet(R)){b.lastChild.textContent=namnet(R);rors(b.lastChild,[{opacity:0},{opacity:1}],{duration:300})}});return}
  const ny=!kortN,sl=C.scrollLeft;kortN=L;C.textContent='';C.classList.toggle('nya',ny);clearTimeout(nyT);if(ny)nyT=setTimeout(()=>C.classList.remove('nya'),1600);
  routes.forEach((R,i)=>{const k=Math.cos(R.line[0][1]*Math.PI/180),X=R.line.map(p=>p[0]*k),Y=R.line.map(p=>-p[1]),x0=Math.min(...X),y0=Math.min(...Y),w=Math.max(...X)-x0,h=Math.max(...Y)-y0,s=Math.min(52/w,42/h);
  const Q=X.map((x,j)=>[(x-x0)*s+(56-w*s)/2,(Y[j]-y0)*s+(46-h*s)/2]),bana=(a,z)=>mjukt(Q.slice(a,z+1));
  let v=bana(0,Q.length-1),u='';if(R.delar&&R.delar[0]+R.delar[2]>.15){const c=langs(R),a=c.findIndex(x=>x>=R.delar[0]),z=c.findIndex(x=>x>=R.km-R.delar[2]);u=bana(0,a)+bana(z<0?Q.length-1:z,Q.length-1);v=bana(a,z<0?Q.length-1:z)}
- const b=document.createElement('button');b.className=i===cur?'c':'';b.style.setProperty('--i',i);b.setAttribute('aria-pressed',i===cur);b.innerHTML=`<svg viewBox="0 0 56 46" aria-hidden="true"><path class="vag" pathLength="1" d="${u}"/><path pathLength="1" d="${v}"/><circle cx="${Q[0][0].toFixed(1)}" cy="${Q[0][1].toFixed(1)}" r="3.2"/></svg>`;if(R.delar)b.classList.add('via');b.setAttribute('aria-label',kortText(R));
+ const b=document.createElement('button');b.className=i===cur?'c':'';b.style.setProperty('--i',i);b.setAttribute('aria-pressed',i===cur);b.innerHTML=`<svg viewBox="0 0 56 46" aria-hidden="true"><path class="vag" pathLength="1" d="${u}"/><path pathLength="1" d="${v}"/><circle cx="${Q[0][0].toFixed(1)}" cy="${Q[0][1].toFixed(1)}" r="3.2"/></svg><span></span>`;b.lastChild.textContent=namnet(R);if(R.delar)b.classList.add('via');b.setAttribute('aria-label',kortText(R));
  b.onclick=()=>{if(busy||i===cur)return;setEdit(false);cur=i;draw(true);keep();mittI(C,b,true)};C.append(b)});if(ny&&cur&&C.children[cur])mittI(C,C.children[cur]);else C.scrollLeft=ny?0:sl}
 // Redigera: håll på rundan för att gå in, bocken för att bli klar
 let fore=1;
@@ -237,7 +237,7 @@ function statistik(){const R=routes[cur],A=$('ask');if(!R||!running)return;const
  const V=el('lvy');let h='';
  if(R.h){const L_=linje(R),{p,n,d}=L_,H=Math.max(44,L_.h2),y=z=>L_.y(z)*H/100,i=f*n,a=Math.floor(i),z=p[a]+((p[a+1]??p[a])-p[a])*(i-a);
   h+=`<svg viewBox="0 0 300 100" preserveAspectRatio="none" style="height:${H}px" aria-hidden="true"><clipPath id="kl"><rect width="${300*f}" height="100"/></clipPath><path d="${d}L300 100L0 100Z" fill="rgba(255,255,255,.13)"/><g class="vit">${L_.drag}</g><g clip-path="url(#kl)"><path d="${d}L300 100L0 100Z" fill="#ff4a1c"/></g></svg><i class="har" style="left:${f*100}%;top:${y(z)+14}px"></i>`;
-  let fri=-1;h+=['v','t'].flatMap(t=>langsMed(R,t).map(k=>[k,t])).filter(q=>q[0]>gjort).sort((a,b)=>a[0]-b[0]).filter(([k])=>k/T-fri>.08&&(fri=k/T,true)).map(([k,t])=>`<div class="mrk ${t}" style="left:${Math.min(100,k/T*100)}%">${t==='t'?'WC':DROPPE}</div>`).join('')}
+  let fri=-1;h+=['v','t'].flatMap(t=>langsMed(R,t).map(k=>[k,t])).filter(q=>q[0]>gjort).sort((a,b)=>a[0]-b[0]).filter(([k])=>k/T-fri>.08&&(fri=k/T,true)).map(([k,t])=>`<div class="mrk ${t}" style="left:${Math.min(100,k/T*100)}%;top:${L_.vid(k)*H/100+14}px">${t==='t'?'WC':DROPPE}</div>`).join('')}
  V.innerHTML=h;A.append(V);
  const g=el('rut'),cell=(t,v,c)=>{const e=el('cell'),s=document.createElement('span'),b=document.createElement('b');if(c){s.innerHTML=ikon(c);s.classList.add('mi')}s.append(t);tal(b,v);e.append(s,b);e.style.setProperty('--i',1+(g.childNodes.length>>1));g.append(e)};
  cell('Kvar',num(kvar));if(fart)cell('Klar runt',new Date(Date.now()+kvar*fart*1e3).toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'}));
@@ -278,12 +278,12 @@ function linje(R){const p=R.h.p,n=p.length-1,sp=Math.max(...p)-Math.min(...p),lo
  const Y=[];for(const [l,m] of R.ytor||[[R.km,0]]){const q=Y[Y.length-1];if(q&&(q[1]===m||l<R.km*.012))q[0]+=l;else Y.push([l,m])}
  const T=Y.reduce((a,x)=>a+x[0],0)||1,at=x=>{const i=Math.max(0,Math.min(n,x*n)),a=Math.floor(i),b=Math.min(n,a+1);return[i/n*300,P[a][1]+(P[b][1]-P[a][1])*(i-a)]};let f=0,drag='';
  for(const [l,m] of Y){const a=f/T,b=(f+l)/T;f+=l;drag+=`<path class="${m?'gr':'as'}" d="M${s([at(a),...P.filter(q=>q[0]/300>a+.0005&&q[0]/300<b-.0005),at(b)])}"/>`}
- return{p,n,y,d,h1,h2,drag}}
+ return{p,n,y,d,h1,h2,drag,vid:k=>at(Math.min(1,k/R.km))[1]}}
 function kurv(){const R=routes[cur],K=$('kurv');K.hidden=!R||!R.ytor&&!R.h;if(K.hidden){kurvN='';return}const nyk=[R.km.toFixed(3),R.line[1],R.line.length,!!R.h,R.h&&R.h.upp,platser.length,R.ytor&&R.ytor[0]].join();if(nyk===kurvN||$('kg').dataset.pa)return;const forst=!kurvN;kurvN=nyk;
  const G=$('kg'),kmst=R.km<=6?1:R.km<=14?2:4;let h='';
  const L_=R.h&&linje(R);K.style.setProperty('--h1',L_?L_.h1+'px':'0px');K.style.setProperty('--h2',L_?L_.h2+'px':'0px');
  if(R.h){const {p,n,y,d}=L_;let fri=-1;
-  const mark=['v','t'].flatMap(t=>langsMed(R,t).map(k=>[k,t])).sort((a,b)=>a[0]-b[0]).filter(([k])=>k/R.km-fri>.075&&(fri=k/R.km,true)).map(([k,t])=>`<div class="mrk ${t}" style="left:${Math.min(100,k/R.km*100)}%">${t==='t'?'WC':DROPPE}</div>`).join('');
+  const mark=['v','t'].flatMap(t=>langsMed(R,t).map(k=>[k,t])).sort((a,b)=>a[0]-b[0]).filter(([k])=>k/R.km-fri>.075&&(fri=k/R.km,true)).map(([k,t])=>`<div class="mrk ${t}" style="left:${Math.min(100,k/R.km*100)}%;top:${L_.vid(k)}%">${t==='t'?'WC':DROPPE}</div>`).join('');
   h=`<svg viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="Höjdkurva, ${R.h.min} till ${R.h.max} meter över havet"><path class="yta" d="${d}L300 100L0 100Z"/>${L_.drag}</svg><div class="nal" hidden><i></i><b></b></div><div class="mm">${mark}</div>`;
   G.onpointerdown=e=>{if(step!==2)return;G.dataset.pa=1;try{G.setPointerCapture(e.pointerId)}catch{}las(e)};
   const las=e=>{const b=G.getBoundingClientRect(),f=Math.max(0,Math.min(1,(e.clientX-b.left)/b.width)),i=f*n,a=Math.floor(i),z=p[a]+((p[a+1]??p[a])-p[a])*(i-a),N=G.querySelector('.nal'),t=N.lastChild;N.hidden=false;N.style.left=f*100+'%';N.firstChild.style.top=y(z)+'%';t.textContent=Math.round(z)+' m, '+num(f*R.km);const w=t.offsetWidth/2;t.style.left=Math.max(w-f*b.width,Math.min(b.width-w-f*b.width,0))+'px';G.classList.add('las')};
@@ -298,7 +298,7 @@ function namnge(){if(!ready||!routes.length)return;for(const f of map.querySourc
  if(!OD.size)return;const tagna=new Set(routes.filter(R=>R.delar||R.namn).map(namnet));let nytt=false;
  for(const R of routes){if(R.delar||R.namn)continue;const s=R.line[0],K=[];for(const [n,[p,vikt]] of OD){let b=9,at=null;for(let i=0;i<R.line.length;i+=3){const d=dist(R.line[i],p);if(d<b){b=d;at=R.line[i]}}if(b<.75)K.push([n,dist(at,s)*vikt-b*1.2])}
   K.sort((a,b)=>b[1]-a[1]);let n=K.map(x=>x[0]).find(x=>!tagna.has(x));if(!n&&K.length>1){for(let a=0;a<K.length&&!n;a++)for(let b=a+1;b<K.length&&!n;b++){const x=K[a][0]+' och '+K[b][0];if(!tagna.has(x))n=x}}if(!n&&K.length)n=K[0][0];if(n){R.namn=n;tagna.add(n);nytt=true}}
- if(nytt){if(kortN)cards();fyll();keep()}}
+ if(nytt){if(kortN)cards();rad();fyll();keep()}}
 map.on('idle',()=>{if(routes.some(R=>!R.delar&&!R.namn))namnge()});
 let faktaN='';
 function fakta(){const R=routes[cur],M=$('fakta');kurv();if(!R){M.textContent=faktaN='';return}const F=document.createElement('div');let g=null;const rut=()=>{g=el('rut')},slut=()=>{if(g.childNodes.length)F.append(g)},cell=(t,v,a)=>{const c=el('cell'),s=document.createElement('span'),b=document.createElement('b');s.textContent=t;tal(b,v);c.append(s,b);if(a!==undefined){const u=document.createElement('u'),i=document.createElement('i');i.style.width=Math.round(a*100)+'%';u.append(i);c.append(u)}g.append(c)},P=(t,v)=>v===undefined||cell(t,Math.round(v*100)+' %',v);
