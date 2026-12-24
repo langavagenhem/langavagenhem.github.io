@@ -100,7 +100,7 @@ def slingor(ways):
 def km(p): return sum(math.hypot((a[0] - b[0]) * 111.585 * math.cos(math.radians(a[1])), (a[1] - b[1]) * 111.335) for a, b in zip(p, p[1:]))
 class H(osmium.SimpleHandler):
     def __init__(s, grid, rel):
-        super().__init__(); s.rel = rel; s.led = collections.defaultdict(list); s.g = grid; s.lys = []; s.gen = set(); s.namn = collections.defaultdict(list); s.stat = collections.Counter(); s.gata = collections.Counter(); s.idx = {}; s.water = set(); s.loud = set(); s.ways = []
+        super().__init__(); s.rel = rel; s.led = collections.defaultdict(list); s.g = grid; s.lys = []; s.gen = set(); s.namn = collections.defaultdict(list); s.stat = collections.Counter(); s.gata = collections.Counter(); s.prov = []; s.idx = {}; s.water = set(); s.loud = set(); s.ways = []
     def pts(s, nodes): return [(n.lon, n.lat) for n in nodes if n.location.valid()]
     def way(s, w):
         if w.id in s.rel.of:
@@ -126,6 +126,7 @@ class H(osmium.SimpleHandler):
         p = s.pts(w.nodes)
         if len(p) > 1:
             n = t.get("name", ""); i = len(s.ways); s.ways.append((CLS[h], f, p))
+            s.prov.append((h, sf, L, t.get("bicycle") == "designated" or bool(t.get("segregated")), t.get("lit") or "?", t.get("footway") or t.get("service") or "", t.get("tracktype") == "grade1" or t.get("smoothness") in ("excellent", "good"), bool(n)))
             # spår och leder som är ritade på kartan men inte samlade som en led
             if w.id not in s.rel.of and CLS[h] in (0, 1, 2, 4, 5):
                 if GEN.fullmatch(n.strip()): s.lys.append(i); s.gen.add(i)
@@ -138,6 +139,35 @@ class H(osmium.SimpleHandler):
             for r in a.outer_rings(): s.g.draw(s.pts(r), [s.pts(i) for i in a.inner_rings(r)], bit)
         if a.tags.get("natural") == "water":
             for r in a.outer_rings(): line(s.water, s.pts(r))
+# Underlag som saknas i kartan: först det som vägen hänger ihop med, sedan vad som är vanligast på likadana vägar i trakten
+def underlag(ways, prov, env, dolda=()):
+    n = len(prov); vet = [None if (not a[1] or i in dolda) else bool(SOFT.search(a[1])) for i, a in enumerate(prov)]
+    om = [("stad" if v & 4 else "skog" if v & 2 else "natur" if v & 1 else "annat") for v in (env(*w[2][len(w[2]) // 2]) for w in ways)]
+    def nycklar(i):
+        h, _, _, gc, lit, fw, jamn, namn = prov[i]; e = om[i]; return [(h, e, gc, lit, fw, namn), (h, e, gc, fw, namn), (h, e, gc, fw), (h, e, gc), (h, gc), (h,)]
+    T = collections.defaultdict(lambda: [0, 0])
+    for i in range(n):
+        if vet[i] is not None:
+            for k in nycklar(i): T[k][vet[i]] += prov[i][2]
+    def vanligt(i):
+        if prov[i][6]: return False
+        for k in nycklar(i):
+            a, b = T[k]
+            if a + b >= 3: return b > a
+        return prov[i][0] in ("path", "track", "bridleway")
+    nod = collections.defaultdict(list)
+    for i, w in enumerate(ways):
+        for q in (w[2][0], w[2][-1]): nod[q].append(i)
+    svar = vet[:]; slakt = lambda i: (prov[i][0], prov[i][3], prov[i][5] in ("sidewalk", "crossing"))
+    for varv in range(6):
+        nya = {}
+        for i in range(n):
+            if svar[i] is not None or prov[i][6]: continue
+            r = [svar[j] for q in (ways[i][2][0], ways[i][2][-1]) for j in nod[q] if j != i and svar[j] is not None and slakt(j) == slakt(i)]
+            if r and len(set(r)) == 1: nya[i] = r[0]
+        if not nya: break
+        for i, v in nya.items(): svar[i] = v
+    return [vanligt(i) if v is None else v for i, v in enumerate(svar)]
 # Dricksvatten och toaletter
 class Plats(osmium.SimpleHandler):
     def __init__(s): super().__init__(); s.p = []
@@ -194,7 +224,17 @@ for f in FILES:
         ends = collections.Counter(q for p in ps for q in (p[0], p[-1])); sp = re.search("elljus|eljus|motion|jogging|löpar", n, re.I)
         led.append({"n": n, "t": "motion" if sp else "vandring", "km": round(L, 1), "rund": sum(v % 2 for v in ends.values()) <= 2 and L < 15, "g": [[[round(x, 5), round(y, 5)] for x, y in simp(p)] for p in ps]}); extra |= set(ids); nya.append((n, round(L, 1)))
     print("nya utan led:", nya); print({k: round(v) for k, v in h.stat.most_common(14)}); print("rättat km", round(h.stat["rättat till asfalt"], 1)); print("gator märkta som grus:", ", ".join(f"{k} {v:.1f}" for k, v in h.gata.most_common(150)))
-    h.ways = [(c, fl | (512 if i in extra else 0), p) for i, (c, fl, p) in enumerate(h.ways)]
+    import random
+    random.seed(7); kanda = [i for i, a in enumerate(h.prov) if a[1] and a[0] not in ("primary", "secondary", "tertiary")]; dolda = set(random.sample(kanda, len(kanda) // 5)); prov = underlag(h.ways, h.prov, h.g.at, dolda); P = collections.defaultdict(lambda: [0, 0, 0, 0, 0])
+    for i in dolda:
+        a = h.prov[i]; ratt = bool(SOFT.search(a[1])); gammal = a[0] == "track" and not a[6] or a[0] == "path" and not (a[3] or a[6])
+        for k in (a[0], "alla"): x = P[k]; x[0] += a[2]; x[1] += a[2] * (gammal == ratt); x[2] += a[2] * (prov[i] == ratt); x[3] += a[2] * ratt; x[4] += a[2] * prov[i]
+    for k, x in sorted(P.items(), key=lambda q: -q[1][0]): print(f"PROV {k}: {x[0]:.0f} km, förut {100 * x[1] / x[0]:.0f} % rätt, nu {100 * x[2] / x[0]:.0f} % rätt, grus i verkligheten {100 * x[3] / x[0]:.0f} %, gissat {100 * x[4] / x[0]:.0f} %")
+    svar = underlag(h.ways, h.prov, h.g.at); andrat = collections.Counter()
+    for a, w, v in zip(h.prov, h.ways, svar):
+        if bool(w[1] & 1) != v: andrat[(a[0], "till grus" if v else "till asfalt")] += a[2]
+    print("ANDRAT", "; ".join(f"{k[0]} {k[1]} {v:.0f}" for k, v in andrat.most_common(20)))
+    h.ways = [(c, fl & ~1 | (1 if v else 0) | (512 if i in extra else 0), p) for i, ((c, fl, p), v) in enumerate(zip(h.ways, svar))]
     def env(lon, lat):
         v = h.g.at(lon, lat)
         return (128 if v & 4 else 64 if v & 1 else 0) | (256 if v & 2 and not v & 4 else 0)
