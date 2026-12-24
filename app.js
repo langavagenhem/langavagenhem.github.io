@@ -1,5 +1,5 @@
 {
-const V='71',$=i=>document.getElementById(i),B=document.body.classList;
+const V='72',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -540,9 +540,9 @@ function visaTid(){const L=$('rlin'),x=L.scrollLeft,nu=Date.now(),R=routes[cur],
  if(h!==rCell){rCell=h;$('rinfo').innerHTML=h}ritaSnart()}
 $('rlin').addEventListener('scroll',()=>{if(regnar)visaTid()},{passive:true});
 $('rlin').onkeydown=e=>{const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(d){e.preventDefault();$('rlin').scrollBy({left:d*RSTEG})}};
-let rFore=1,rVy=null;const RZ=6.9;
+let rFore=1,rVy=null;const RZ=6.15;
 function visaRegn(pa,steg){if(pa===regnar)return;if(pa){if(valjer)nyRunda(false);if(editing)setEdit(false);if(vald>=0&&!running)$('stang').click();legend(false);rFore=Math.min(step,running?1:2)}regnar=pa;B.toggle('vader',pa);$('mo').className=pa?'on':'';$('mo').setAttribute('aria-pressed',pa);$('rv').hidden=!pa;regnCv.hidden=!pa;
- if(ready&&map.getLayer('slojan'))map.setPaintProperty('slojan','background-opacity',pa?.86:0);near();
+ if(ready&&map.getLayer('slojan'))map.setPaintProperty('slojan','background-opacity',pa?.74:0);for(const l of ['led0','led1','ledV'])if(ready&&map.getLayer(l))map.setLayerZoomRange(l,pa?11:0,24);near();
  if(pa){linjalen();$('rlin').scrollLeft=0;visaTid();hamtaRegn();hamtaNat();to(1);const p=start||me;rVy=null;if(p&&!running){rVy=1;const o=topp_();map.easeTo({center:p,zoom:RZ,bearing:0,padding:{top:o,bottom:Math.min(vis,HH()*.66),left:0,right:0},duration:900,easing:t=>1-(1-t)**3})}rors(regnCv,[{opacity:0},{opacity:1}],{duration:450})}else{if(duPa){duM.remove();duPa=false}if(rVy){map.setPadding({top:0,bottom:0,left:0,right:0});rVy=null}to(steg===undefined?rFore:steg,true)}}
 $('mo').onclick=()=>visaRegn(!regnar);
 setInterval(()=>{if(regnar&&!document.hidden){hamtaRegn();if($('rlin').scrollLeft<2&&Date.now()-rT0>=rBit){linjalen()}visaTid()}},3e4);
