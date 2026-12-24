@@ -1,5 +1,5 @@
 {
-const V='69',$=i=>document.getElementById(i),B=document.body.classList;
+const V='70',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -526,7 +526,7 @@ window._regn={RG,rita:n=>{const t=performance.now();for(let i=0;i<n;i++){rTid+=6
 // Ny version hämtas både vid start och när man kommer tillbaka till appen, men aldrig mitt i en runda
 let versT=0;function nyast(){if(running||editing||Date.now()-versT<2e4)return;versT=Date.now();fetch('v.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{v=v.trim();if(+v>+V&&!running&&!editing&&!new URLSearchParams(location.search).get('v')?.startsWith(v+'.'))location.replace('?v='+v+'.'+Date.now())}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)nyast()});addEventListener('pageshow',nyast);
-// En mening om rundan: terräng, underlag och omgivning, sedan det i vädret som märks. Det vanliga nämns inte.
+// En mening om rundan: vart den går och det enda som är värt att veta innan. Aldrig det som redan står på skärmen.
 // Jonathan springer 5 minuter per kilometer. Under rundan gäller den verkliga farten.
 const takt=()=>{const t=running&&gjort>.3?sek()/gjort:300;return t>150&&t<1200?t:300};
 function vatt(R){const nu=Date.now(),n=Math.max(1,Math.ceil(R.km*takt()/300)),c=langs(R),T=c[c.length-1],met=RD&&RD.r||VD&&VD.prog&&VD.prog.r,o=[];for(let i=0;i<=n;i++){const t=nu+i*FEM,k=c.findIndex(v=>v>=T*i/n-1e-6),p=R.line[k<0?c.length-1:k];let mm=0;if(RG.bild&&nu-RG.t<18e5){const q=radarPx(p[0],p[1]),v=styrka(q[0],q[1],(t-RG.t)/FEM);if(v>7)mm=Math.max(.06,(10**(v/10)/200)**(1/1.5))}if(met)for(const x of met)if(Math.abs(x[0]-t)<=(met===(RD&&RD.r)?15e4:45e4)&&x[1]>=.1)mm=Math.max(mm,x[1]);o.push(mm)}return o}
@@ -534,22 +534,23 @@ function vatt(R){const nu=Date.now(),n=Math.max(1,Math.ceil(R.km*takt()/300)),c=
 function passerar(R){const c=langs(R),s=R.line[0],o=[];for(const [n,[p]] of OD){if(/^(Kalmar|Stockholm)$/.test(n))continue;let b=9,k=0,at=s;for(let i=0;i<R.line.length;i+=2){const d=dist(R.line[i],p);if(d<b){b=d;k=c[i];at=R.line[i]}}if(b<.4)o.push({n,b,k,bort:dist(at,s)})}return o.sort((a,b)=>a.k-b.k)}
 // Brantaste kilometern: hur mycket den stiger och var den börjar
 function backe(R){const p=R.h&&R.h.p;if(!p)return null;const n=p.length-1,w=Math.max(2,Math.round(n/R.km));let m=[0,0];for(let i=0;i<n;i++){let lo=p[i];for(let q=i+1;q<=Math.min(n,i+w);q++)if(p[q]-lo>m[0])m=[p[q]-lo,i]}return{upp:m[0],km:m[1]/n*R.km}}
-function grusdel(R){const Y=R.ytor;if(!Y)return null;const T=Y.reduce((a,x)=>a+x[0],0),g=[0,0,0];let d=0;for(const [l,s] of Y){if(s)for(let i=0;i<3;i++)g[i]+=Math.max(0,Math.min(d+l,T*(i+1)/3)-Math.max(d,T*i/3));d+=l}return g.map(x=>x/(T/3))}
-// Rundan i ord: vart den går, var gruset och backen ligger, och hur vädret blir medan man springer
-function mening(R,V_){const S=x=>x?x[0].toUpperCase()+x.slice(1)+'.':'',kn=R.h&&R.h.upp/R.km,km_=x=>Math.max(1,Math.round(x))+'\u00a0km';
- let a=(R.h?(kn<3.5?'platt':kn<9?'böljande':kn<16?'kuperad':'backig')+' runda':'runda')+(R.water>=.45?' längs vattnet':R.skog>=.4?' genom skog':R.stad>=.6?' genom stan':R.natur>=.6?' i naturen':'');
+// Rundan i ord
+function mening(R){const S=x=>x?x[0].toUpperCase()+x.slice(1)+'.':'',km_=x=>Math.max(1,Math.round(x))+'\u00a0km';
+ let a='';
  // Vändpunkten är den plats, ö eller slinga som ligger närmast rundans bortersta punkt
  const st=R.line[0],F=R.line.reduce((m,p)=>dist(p,st)>dist(m,st)?p:m,st),FD=dist(F,st),kand=[];for(const [n,[p]] of OD)if(!/^(Kalmar|Stockholm)$/.test(n)&&dist(p,F)<.9)kand.push([dist(p,F),n]);for(const l of leder)if(l.n&&l.km&&l.km<15){let m=9;for(const g of l.g)for(const p of g)m=Math.min(m,dist(p,F));if(m<.3)kand.push([m,utanKm(snygg(l.n))])}
- kand.sort((x,y)=>x[0]-y[0]);const bort=R.slinga&&R.delar?utanKm(R.slinga):kand.length&&FD>.8?kand[0][1]:'',fk=langs(R)[R.line.indexOf(F)],P=passerar(R).filter(x=>x.n!==bort&&x.bort>.35),hem=P.filter(x=>x.k>fk+.3&&x.k<R.km-.4).sort((x,y)=>x.b-y.b)[0];
- if(bort)a+=', ut mot '+bort+(hem?' och hem '+(hem.b<.22?'genom ':'förbi ')+hem.n:' och tillbaka');else if(P.length)a+=' förbi '+P.sort((x,y)=>x.b-y.b).slice(0,2).sort((x,y)=>x.k-y.k).map(x=>x.n).join(' och ');
- const g=grusdel(R),B=backe(R),s=R.soft;let b='';
- if(s>=.8)b='grus nästan hela vägen';else if(s<=.15)b='asfalt nästan hela vägen';else if(g){const[x,y,z]=g,h=.62,l=.42;b=x>=h&&z<=l?'mest grus först, asfalt på slutet':x<=l&&z>=h?'asfalt först, grus på slutet':y>=h&&x<=l&&z<=l?'gruset ligger i mitten':x>=h&&z>=h&&y<=l?'grus i början och slutet':s>=.55?'mest grus':s<=.4?'mest asfalt':'lika delar grus och asfalt'}
- {const st=R.quiet===undefined?0:(1-R.quiet)*R.km,bo=vagval.filter(x=>x.v<0&&x.n&&!(R.und>.02)&&narmast({g:[R.line]},x.line[x.line.length>>1])[0]<.3)[0];if(bo)b=b?b+', runt '+bo.n:'går runt '+bo.n;if(st>=1.5)b+=(b?', och ':'')+Math.round(st)+'\u00a0km nära större väg'}
- if(B&&B.upp>=14){const q=B.km<.6?'direkt från start':'efter '+km_(B.km);b=b?b+', och längsta backen kommer '+q:'längsta backen kommer '+q}
- const T=RD||VD&&VD.prog,sno=T&&T.temp<=.5,w=V_||vatt(R),n=w.length-1,vat=w.map(x=>x>.05),i=vat.indexOf(true),c=[];
- if(i>=0){const m=Math.max(...w),ord=sno?(m<.5?'lätt snöfall':'snö'):m<.2?'duggregn':m<.7?'lätt regn':m<4?'regn':'kraftigt regn',k=vat.filter(Boolean).length/(n+1);c.push(k>=.75?ord+' hela vägen':i===0?ord+' i början':i/n>=.8?ord+' på slutet':ord+' efter '+km_(R.km*i/n))}else if(T||V_)c.push('uppehåll');
- if(VD){const nu=Date.now(),d0=natt(nu),d1=natt(nu+R.km*takt()*1e3);if(d0||d1)c.push(R.lit>=.7?'upplyst i mörkret':d0&&d1?'mörkt hela vägen':d1?'mörkt på slutet':'mörkt i början');if(VD.v>=3.4){const m=medvind(R);c.push(VD.v>=9?'blåsigt':m>.2?'medvind hem':m<-.2?'motvind hem':'växlande vind')}else c.push(VD.v<1.5?'vindstilla':'svag vind')}
- return[S(a),S(b),S(c.slice(0,2).join(' och ').replace(/ (hela vägen|på slutet|i början)( och .* \1)$/,'$2'))].filter(Boolean).join(' ')}
+ kand.sort((x,y)=>x[0]-y[0]);const bort=R.slinga&&R.delar?utanKm(R.slinga):kand.length&&FD>.8?kand[0][1]:'',fk=langs(R)[R.line.indexOf(F)],namn=namnet(R),P=passerar(R).filter(x=>x.n!==bort&&x.n!==namn&&x.bort>.35),hem=P.filter(x=>x.k>fk+.3&&x.k<R.km-.4).sort((x,y)=>x.b-y.b)[0];
+ // Namnet står redan på kortet, så det upprepas inte här
+ const forbi=()=>P.length?'förbi '+P.sort((x,y)=>x.b-y.b).slice(0,2).sort((x,y)=>x.k-y.k).map(x=>x.n).join(' och '):'',hemat=hem&&(hem.b<.22?'genom ':'förbi ')+hem.n;
+ if(bort&&bort!==namn)a='ut mot '+bort+(hem?' och hem '+hemat:' och tillbaka');else if(bort&&hem)a='hem '+hemat;else a=forbi();
+ // En sak, den som påverkar rundan mest
+ const nu=Date.now(),d1=natt(nu+R.km*takt()*1e3),B=backe(R),vag=R.quiet===undefined?0:(1-R.quiet)*R.km,m=VD&&VD.v>=3.4?medvind(R):0;let b='';
+ // Vädret är detsamma för alla rundor och hör till molnknappen. Belysning nämns bara när rundorna skiljer sig åt.
+ if(d1&&R.lit>=.7&&routes.some(x=>x.lit<.5))b='upplyst i mörkret';
+ else if(B&&B.upp>=14)b='längsta backen kommer '+(B.km<.6?'direkt':'efter '+km_(B.km));
+ else if(vag>=1.5)b=Math.round(vag)+'\u00a0km nära större väg';
+ else if(Math.abs(m)>.2)b=m>0?'medvind hem':'motvind hem';
+ return[S(a),S(b)].filter(Boolean).join(' ')}
 let menT='';function visaMening(R){let t='';if(R)try{t=mening(R)}catch(e){console.log('mening',''+e)}if(t===menT&&(menH||!t))return;const forst=!menT;menT=t;const p=$('men').firstChild;p.textContent=t;menH=t?p.offsetHeight:0;S.style.setProperty('--mh',menH+'px');if(!forst&&t)rors(p,[{opacity:.2},{opacity:1}],{duration:380});if(!running&&!valjer&&!regnar&&!S.dataset.haller&&step&&step<3)put(stops()[step],true)}
-Object.assign(window._regn,{alla:()=>routes.map(R=>namnet(R)+': '+mening(R)),mening:(o,v)=>mening({...routes[cur],...o},v)});
+Object.assign(window._regn,{alla:()=>routes.map(R=>namnet(R)+': '+mening(R)),mening:o=>mening({...routes[cur],...o})});
 }
