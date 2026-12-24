@@ -41,10 +41,31 @@ function rorelse(a, b, w, h) {
   const fin = (l, r) => { const d = l - 2 * c + r; return d < 0 ? Math.max(-.5, Math.min(.5, (l - r) / (2 * d))) : 0 };
   return [(x + fin(P(x - 1, y), P(x + 1, y))) * S, (y + fin(P(x, y - 1), P(x, y + 1))) * S]
 }
+// Råprognosen anger regnet sedan start. En timmes regn är skillnaden mellan två klockslag.
+const summa = new Map();
+function hamtaSumma(namn, i, x0, y0, w, h) {
+  const k = [namn, i, x0, y0].join(); if (summa.has(k)) return summa.get(k);
+  const p = (async () => {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 2e4);
+    try {
+      const u = `https://thredds.met.no/thredds/dodsC/mepslatest/${namn}.dods?precipitation_amount_acc.precipitation_amount_acc[${i}:1:${i}][0:1:0][${y0}:1:${y0 + h - 1}][${x0}:1:${x0 + w - 1}]`;
+      const r = await fetch(u.replace(/\[/g, '%5B').replace(/\]/g, '%5D'), { signal: c.signal }); if (!r.ok) throw r.status;
+      const b = await r.arrayBuffer(), q = new TextDecoder('latin1').decode(b.slice(0, 4e3)).indexOf('\nData:\n'); if (q < 0 || b.byteLength < q + 15 + w * h * 4) throw 'format';
+      const D = new DataView(b, q + 15), o = new Float32Array(w * h); for (let n = 0; n < o.length; n++) o[n] = D.getFloat32(n * 4); return o
+    } finally { clearTimeout(t) }
+  })();
+  summa.set(k, p); p.catch(() => summa.delete(k)); if (summa.size > 60) summa.delete(summa.keys().next().value); return p
+}
+async function ra(m) {
+  const i = m.h_ - m.K.h; if (i < 1 || i > 60) throw 'utanför';
+  const [a, b] = await Promise.all([hamtaSumma(m.K.namn, i - 1, m.x0, m.y0, m.w, m.h), hamtaSumma(m.K.namn, i, m.x0, m.y0, m.w, m.h)]), o = new Uint8Array(a.length);
+  for (let n = 0; n < o.length; n++) { const v = b[n] - a[n]; if (v > .02 && v < 300) o[n] = Math.max(0, Math.min(255, Math.round((10 * Math.log10(200 * v ** 1.6) + 10) * 4))) }
+  return o
+}
 onmessage = async ({ data: m }) => {
-  if (m.t === 'glom') { falt.clear(); return }
+  if (m.t === 'glom') { falt.clear(); summa.clear(); return }
   try {
-    const d = await hamta(m.tid, m.x0, m.y0, m.w, m.h), H = 36e5, V = [];
+    const S = () => hamta(m.tid, m.x0, m.y0, m.w, m.h), d = m.K ? await ra(m).catch(S) : await S(), H = 36e5, V = [];
     falt.set(m.h_, d); for (const k of [m.h_ - 1, m.h_]) { const a = falt.get(k), b = falt.get(k + 1); if (a && b && a.length === b.length) V.push([k, rorelse(a, b, m.w, m.h)]) }
     postMessage({ n: m.n, h_: m.h_, d, V })
   } catch (e) { postMessage({ n: m.n, h_: m.h_, fel: '' + e }) }
