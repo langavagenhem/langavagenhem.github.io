@@ -1,5 +1,5 @@
 {
-const V='57',$=i=>document.getElementById(i),B=document.body.classList;
+const V='58',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -117,8 +117,9 @@ let ritar=0,sistRitad=null;
 const strack=p=>{for(const [l,c] of [['rt0','#fff'],['rt1',ACC]])map.setPaintProperty(l,'line-gradient',p>=1?undefined:p<=0?['step',['line-progress'],'rgba(0,0,0,0)',1,'rgba(0,0,0,0)']:['step',['line-progress'],c,p,'rgba(0,0,0,0)']);visa(p>=1)};
 let tyD=[],tyZ=0;
 const visa=v=>{for(const [l,k] of [['ty0','line'],['ty1','line'],['ty2','circle']])map.setPaintProperty(l,k+'-opacity',v?1:0);map.setPaintProperty('pil','icon-opacity',v?1:0)};
-// Delar rundan i grus och asfalt. Stumpar under 60 m räknas till biten före.
-function underlag(R){tyD=[];const F=[],c=langs(R),T=c[c.length-1],Y=[];for(const [l,s] of R.ytor||[[1,0]]){const q=Y[Y.length-1];if(q&&(q[1]===s||l<.06))q[0]+=l;else Y.push([l,s])}
+// Delar rundan i grus och asfalt. Stumpar under 25 m räknas till det som ligger runt om.
+function underlag(R){tyD=[];const F=[],c=langs(R),T=c[c.length-1],Y=[];for(const [l,s] of R.ytor||[[1,0]]){const q=Y[Y.length-1];if(q&&q[1]===s)q[0]+=l;else Y.push([l,s])}
+ for(;Y.length>2;){let i=1;for(let k=1;k<Y.length-1;k++)if(Y[k][0]<Y[i][0])i=k;if(Y[i][0]>=.025)break;Y.splice(i-1,3,[Y[i-1][0]+Y[i][0]+Y[i+1][0],Y[i-1][1]])}
  const S=Y.reduce((a,x)=>a+x[0],0)||1,vid=x=>{let i=c.findIndex(z=>z>=x);if(i<1)i=i<0?c.length-1:1;const f=Math.max(0,Math.min(1,(x-c[i-1])/((c[i]-c[i-1])||1))),a=R.line[i-1],b=R.line[i];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]};
  let d=0;for(const [l,s] of Y){const a=d/S*T,b=(d+l)/S*T;d+=l;const L=[vid(a),...R.line.filter((_,i)=>c[i]>a+.001&&c[i]<b-.001),vid(b)];F.push({type:'Feature',properties:{s:s?1:0},geometry:{type:'LineString',coordinates:L}});if(s)tyD.push(L)}
  map.getSource('ty').setData({type:'FeatureCollection',features:F});prickar()}
