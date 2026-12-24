@@ -1,5 +1,5 @@
 {
-const V='49',$=i=>document.getElementById(i),B=document.body.classList;
+const V='50',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -26,16 +26,17 @@ const hojden=()=>{const b=document.body,h=document.documentElement,full=hemma()&
 const HH=()=>document.body.offsetHeight||window.innerHeight;hojden();
 // Panelen: 0 = bara en rad, 1 = halva, 2 = hela. Dra, eller tryck på handtaget.
 const S=$('sheet');let step=1,vis=0;
+const seg=x=>{const d=HH()*.16;return(1-1/(x*.55/d+1))*d};
 const luft=()=>parseFloat(getComputedStyle($('body')).paddingBottom)-24>4?20:14;
 const topp_=()=>$('matt').offsetHeight;
-const stops=()=>{const H=HH(),rad=radH()&&!running?26:0,g0=running?72:64+($('info').textContent&&$('rad').hidden?22:0),g=running?70:90+rad-(valjer?12:0),b=$('body'),mid=running||valjer?$(running?'ask':'ny').offsetHeight:$('plan').offsetHeight&&$('cards').offsetHeight+($('kurv').hidden?0:61),safe=parseFloat(getComputedStyle(b).paddingBottom)-24;return[g0+luft(),Math.min(H*.72,g+8+mid+safe*.6),H*.9]};
+const stops=()=>{const H=HH(),rad=radH()&&!running?26:0,g0=running?72:64+($('info').textContent&&$('rad').hidden?22:0),g=running?70:90+rad-(valjer?12:0),b=$('body'),mid=running||valjer?$(running?'ask':'ny').offsetHeight:$('plan').offsetHeight&&$('cards').offsetHeight+($('kurv').hidden?0:20+(parseFloat($('kurv').style.getPropertyValue('--h1'))||0)),safe=parseFloat(getComputedStyle(b).paddingBottom)-24;return[g0+luft(),Math.min(H*.72,g+8+mid+safe*.6),H*.9]};
 const put=(v,snap)=>{vis=v;S.classList.toggle('snap',!!snap);B.toggle('snapv',!!snap);{const p=Math.max(0,Math.min(1,(v-stops()[0])/90)),g=14*(1-p);S.style.setProperty('--rad',(radH()&&!running?($('rad').hidden?22:26*p):0)+'px');S.style.setProperty('--p',running?1:p);{const a=stops(),k=(x,y)=>Math.max(0,Math.min(1,(v-x)/Math.max(1,y-x)));S.style.setProperty('--q',k(a[0],a[1]).toFixed(3));S.style.setProperty('--r',(running?k(a[0],a[1]):k(a[1],a[2])).toFixed(3))}S.classList.toggle('vid',p>.35||running);S.style.left=S.style.right=g+'px';S.style.height=(p<1?v-luft()*(1-p):HH()*.9+2)+'px';S.style.borderRadius=p<1?(running?'36px':'32px'):'32px 32px 0 0'}S.style.transform=`translateY(${HH()-v}px)`;$('body').style.opacity=step===0||snap===undefined?Math.max(0,Math.min(1,(v-stops()[0])/110)):1;$('rest').style.opacity=Math.max(0,Math.min(1,(v-stops()[1])/70));document.documentElement.style.setProperty('--v',Math.min(v,HH()*.68)+'px')};
 // Allt i panelen fylls i förväg, så att inget dyker upp medan man drar
 $('body').addEventListener('scroll',()=>$('body').classList.toggle('rullad',$('body').scrollTop>2),{passive:true});
 let fyT=0;const fyll=()=>{clearTimeout(fyT);fyT=setTimeout(()=>{if(running)return;fakta()},60)};
 const to=(n,refit)=>{if(running)n=Math.min(n,1);step=n;B.toggle('full',n===2);B.toggle('half',n===1);if(n<2)$('body').scrollTop=0,$('body').classList.remove('rullad');put(stops()[n],true);if(refit&&routes[cur]&&n<2&&!running)fit(routes[cur])};
 {let d=null;const down=(y,t,x=0)=>{const inBody=$('body').contains(t);if(step===2&&inBody&&$('body').scrollTop>0)return;d={x,cards:$('cards').contains(t)||$('linjal').contains(t),y,v:vis,t0:performance.now(),t:performance.now(),ly:y,s:0,on:false,inBody}},
- move=(y,e,x=0)=>{if(!d)return;if(d.cards&&!d.on&&Math.abs(x-d.x)>6&&Math.abs(x-d.x)>Math.abs(y-d.y)){d=null;return}const k=d.y-y;if(!d.on){if(Math.abs(k)<8)return;if(step===2&&d.inBody&&k>0){d=null;return}d.on=true}if(e.cancelable)e.preventDefault();const n=performance.now();d.s=.6*d.s+.4*(d.ly-y)/Math.max(1,n-d.t);d.t=n;d.ly=y;const a=stops();put(Math.max(a[0]-10,Math.min((running||valjer?a[1]:a[2])+10,d.v+k)))},
+ move=(y,e,x=0)=>{if(!d)return;if(d.cards&&!d.on&&Math.abs(x-d.x)>6&&Math.abs(x-d.x)>Math.abs(y-d.y)){d=null;return}const k=d.y-y;if(!d.on){if(Math.abs(k)<8)return;if(step===2&&d.inBody&&k>0){d=null;return}d.on=true}if(e.cancelable)e.preventDefault();const n=performance.now();d.s=.6*d.s+.4*(d.ly-y)/Math.max(1,n-d.t);d.t=n;d.ly=y;const a=stops(),hi=running||valjer?a[1]:a[2],v=d.v+k,ov=v<a[0]?v-a[0]:v>hi?v-hi:0;put(Math.max(a[0],Math.min(hi,v)));if(ov){const t=Math.sign(ov)*seg(Math.abs(ov));S.style.transform=`translateY(${HH()-vis-t}px)`;if(t>0)S.style.height=HH()*.9+2+t+'px';document.documentElement.style.setProperty('--v',Math.min(vis+t,HH()*.68)+'px')}},
  up=()=>{if(!d)return;const g=d;d=null;if(!g.on)return;const a=stops(),T=performance.now()-g.t0;if(T<300)g.s=(g.y-g.ly)/T;let n=a.reduce((b,x,i)=>Math.abs(x-vis)<Math.abs(a[b]-vis)?i:b,0);if(Math.abs(g.s)>.35){const over=a.filter(x=>x>vis+4).length,under=a.filter(x=>x<vis-4).length;n=g.s>0?(over?3-over:2):(under?under-1:0)}S.dataset.drag=Date.now();if(running||valjer)n=Math.min(n,1);if(valjer&&n!==1)nyRunda(false,n);else to(n,n!==step)};
  S.addEventListener('touchstart',e=>e.touches.length===1&&down(e.touches[0].clientY,e.target,e.touches[0].clientX),{passive:true});S.addEventListener('touchmove',e=>move(e.touches[0].clientY,e,e.touches[0].clientX),{passive:false});S.addEventListener('touchend',up);S.addEventListener('touchcancel',up);
  S.addEventListener('mousedown',e=>down(e.clientY,e.target));addEventListener('mousemove',e=>move(e.clientY,e));addEventListener('mouseup',up);
@@ -234,14 +235,13 @@ let statK='';
 function statistik(){const R=routes[cur],A=$('ask');if(!R||!running)return;const K=[gjort.toFixed(2),Date.now()/15000|0,!!R.h,!!R.ytor,platser.length,stoppad].join();if(K===statK&&A.firstChild)return;statK=K;A.textContent='';
  const T=R.km,f=Math.min(1,gjort/T),kvar=Math.max(0,T-gjort),fart=gjort>.3?sek()/gjort:logg.length?logg.slice(0,5).reduce((a,x)=>a+x.s,0)/logg.slice(0,5).reduce((a,x)=>a+x.km,0):0,framfor=k=>langsMed(R,k).find(x=>x>gjort+.03);
  const V=el('lvy');let h='';
- if(R.h){const p=R.h.p,n=p.length-1,H=84,sp=Math.max(20,R.h.max-R.h.min),lo=R.h.min-(sp-(R.h.max-R.h.min))/2,y=z=>H-4-(z-lo)/sp*(H-10),d='M'+p.map((z,i)=>(i/n*300).toFixed(1)+' '+y(z).toFixed(1)).join('L'),i=f*n,a=Math.floor(i),z=p[a]+((p[a+1]??p[a])-p[a])*(i-a);
-  h+=`<svg viewBox="0 0 300 ${H}" preserveAspectRatio="none" aria-hidden="true"><clipPath id="kl"><rect width="${300*f}" height="${H}"/></clipPath><path d="${d}L300 ${H}L0 ${H}Z" fill="rgba(255,255,255,.13)"/><path d="${d}" class="lk"/><g clip-path="url(#kl)"><path d="${d}L300 ${H}L0 ${H}Z" fill="#ff4a1c"/></g></svg><i class="har" style="left:${f*100}%;top:${y(z)}px"></i>`;
+ if(R.h){const L_=linje(R),{p,n,d}=L_,H=Math.max(44,L_.h2),y=z=>L_.y(z)*H/100,i=f*n,a=Math.floor(i),z=p[a]+((p[a+1]??p[a])-p[a])*(i-a);
+  h+=`<svg viewBox="0 0 300 100" preserveAspectRatio="none" style="height:${H}px" aria-hidden="true"><clipPath id="kl"><rect width="${300*f}" height="100"/></clipPath><path d="${d}L300 100L0 100Z" fill="rgba(255,255,255,.13)"/><g class="vit">${L_.drag}</g><g clip-path="url(#kl)"><path d="${d}L300 100L0 100Z" fill="#ff4a1c"/></g></svg><i class="har" style="left:${f*100}%;top:${y(z)+14}px"></i>`;
   let fri=-1;h+=['v','t'].flatMap(t=>langsMed(R,t).map(k=>[k,t])).filter(q=>q[0]>gjort).sort((a,b)=>a[0]-b[0]).filter(([k])=>k/T-fri>.08&&(fri=k/T,true)).map(([k,t])=>`<div class="mrk ${t}" style="left:${Math.min(100,k/T*100)}%">${t==='t'?'WC':DROPPE}</div>`).join('')}
- if(R.ytor)h+=`<div class="band">${R.ytor.map(([l,m])=>`<b class="${m?'m':''}" style="flex-grow:${l}"></b>`).join('')}<u style="width:${f*100}%"></u></div>`;
  V.innerHTML=h;A.append(V);
- const g=el('rut'),cell=(t,v,c)=>{const e=el('cell'),s=document.createElement('span'),b=document.createElement('b');if(c){const q=document.createElement('i');q.className='pr '+c;s.append(q)}s.append(t);tal(b,v);e.append(s,b);e.style.setProperty('--i',1+(g.childNodes.length>>1));g.append(e)};
+ const g=el('rut'),cell=(t,v,c)=>{const e=el('cell'),s=document.createElement('span'),b=document.createElement('b');if(c){s.innerHTML=ikon(c);s.classList.add('mi')}s.append(t);tal(b,v);e.append(s,b);e.style.setProperty('--i',1+(g.childNodes.length>>1));g.append(e)};
  cell('Kvar',num(kvar));if(fart)cell('Klar runt',new Date(Date.now()+kvar*fart*1e3).toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'}));
- if(R.ytor){let d=0,m=0;for(const [l,s] of R.ytor){const e=d+l;if(s)m+=Math.max(0,e-Math.max(d,gjort));d=e}cell('Grus kvar',num(m),'m');cell('Asfalt kvar',num(Math.max(0,kvar-m)),'a')}
+ if(R.ytor){let d=0,m=0;for(const [l,s] of R.ytor){const e=d+l;if(s)m+=Math.max(0,e-Math.max(d,gjort));d=e}cell('Grus kvar',num(m),'grus');cell('Asfalt kvar',num(Math.max(0,kvar-m)),'asfalt')}
  if(R.h){const q=R.h.p.slice(Math.floor(f*(R.h.p.length-1)));cell('Stigning kvar',(q.length>4?backar(q).upp:0)+' m')}
  const v=framfor('v'),t=framfor('t');if(v)cell('Vatten om',num(v-gjort));if(t)cell('Toalett om',num(t-gjort));A.append(g)}
 function lopa(){const R=routes[cur],D=$('lopa').children;if(!R||!running)return;D[0].firstChild.textContent=gjort.toFixed(1).replace('.',',');D[0].lastChild.textContent=' km';D[1].textContent=klocka(sek());D[2].textContent=gjort>.2?klocka(sek()/gjort):'–:––';statistik();$('ring').setAttribute('stroke-dasharray',(gjort>.02?Math.min(1,gjort/R.km)*160.2:0).toFixed(1)+' 200');B.toggle('paus',!!stoppad);$('stop').setAttribute('aria-label',stoppad?'Fortsätt':'Pausa')}
@@ -272,20 +272,26 @@ function kurva(R,W,H,till){const p=R.h.p,lo=R.h.min,sp=Math.max(25,R.h.max-lo),P
 function visaHojd(){const R=routes[cur],b=$('hp');b.hidden=!(R&&R.h);if(b.hidden)return;if(!running&&vald<0)b.firstElementChild.innerHTML=kurva(R,92,24,running?gjort:0);b.lastElementChild.textContent=R.h.upp+' m upp';if(!running){rad();kurv()}fyll()}
 // Höjdkurvan ligger kvar hela tiden. Dras panelen upp växer den och får skala, dras den ner blir den en rad.
 let kurvN='';
+// En meter är alltid lika hög: 90 meters skillnad fyller diagrammet, 20 meter blir en låg kulle
+function linje(R){const p=R.h.p,n=p.length-1,sp=Math.max(...p)-Math.min(...p),lo=Math.min(...p),h2=Math.round(Math.max(34,Math.min(120,14+sp*1.2))),h1=Math.round(Math.max(18,Math.min(38,12+sp*.36))),y=z=>90-(z-lo)/Math.max(sp,6)*78,P=p.map((z,i)=>[i/n*300,y(z)]),s=a=>a.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L'),d='M'+s(P);
+ // Bitar kortare än en procent av rundan slås ihop med grannen, så att linjen går att läsa
+ const Y=[];for(const [l,m] of R.ytor||[[R.km,0]]){const q=Y[Y.length-1];if(q&&(q[1]===m||l<R.km*.012))q[0]+=l;else Y.push([l,m])}
+ const T=Y.reduce((a,x)=>a+x[0],0)||1,at=x=>{const i=Math.max(0,Math.min(n,x*n)),a=Math.floor(i),b=Math.min(n,a+1);return[i/n*300,P[a][1]+(P[b][1]-P[a][1])*(i-a)]};let f=0,drag='';
+ for(const [l,m] of Y){const a=f/T,b=(f+l)/T;f+=l;drag+=`<path class="${m?'gr':'as'}" d="M${s([at(a),...P.filter(q=>q[0]/300>a+.0005&&q[0]/300<b-.0005),at(b)])}"/>`}
+ return{p,n,y,d,h1,h2,drag}}
 function kurv(){const R=routes[cur],K=$('kurv');K.hidden=!R||!R.ytor&&!R.h;if(K.hidden){kurvN='';return}const nyk=[R.km.toFixed(3),R.line[1],R.line.length,!!R.h,R.h&&R.h.upp,platser.length,R.ytor&&R.ytor[0]].join();if(nyk===kurvN||$('kg').dataset.pa)return;const forst=!kurvN;kurvN=nyk;
  const G=$('kg'),kmst=R.km<=6?1:R.km<=14?2:4;let h='';
- if(R.h){const p=R.h.p,n=p.length-1,sp=Math.max(20,R.h.max-R.h.min),lo=R.h.min-(sp-(R.h.max-R.h.min))/2,y=z=>94-(z-lo)/sp*86,d='M'+p.map((z,i)=>(i/n*300).toFixed(1)+' '+y(z).toFixed(1)).join('L');let fri=-1;
+ const L_=R.h&&linje(R);K.style.setProperty('--h1',L_?L_.h1+'px':'0px');K.style.setProperty('--h2',L_?L_.h2+'px':'0px');
+ if(R.h){const {p,n,y,d}=L_;let fri=-1;
   const mark=['v','t'].flatMap(t=>langsMed(R,t).map(k=>[k,t])).sort((a,b)=>a[0]-b[0]).filter(([k])=>k/R.km-fri>.075&&(fri=k/R.km,true)).map(([k,t])=>`<div class="mrk ${t}" style="left:${Math.min(100,k/R.km*100)}%">${t==='t'?'WC':DROPPE}</div>`).join('');
-  h=`<svg viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="Höjdkurva, ${R.h.min} till ${R.h.max} meter över havet"><path class="yta" d="${d}L300 100L0 100Z"/><path class="kant" d="${d}"/></svg><div class="nal" hidden><i></i><b></b></div><div class="mm">${mark}</div>`;
+  h=`<svg viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="Höjdkurva, ${R.h.min} till ${R.h.max} meter över havet"><path class="yta" d="${d}L300 100L0 100Z"/>${L_.drag}</svg><div class="nal" hidden><i></i><b></b></div><div class="mm">${mark}</div>`;
   G.onpointerdown=e=>{if(step!==2)return;G.dataset.pa=1;try{G.setPointerCapture(e.pointerId)}catch{}las(e)};
   const las=e=>{const b=G.getBoundingClientRect(),f=Math.max(0,Math.min(1,(e.clientX-b.left)/b.width)),i=f*n,a=Math.floor(i),z=p[a]+((p[a+1]??p[a])-p[a])*(i-a),N=G.querySelector('.nal'),t=N.lastChild;N.hidden=false;N.style.left=f*100+'%';N.firstChild.style.top=y(z)+'%';t.textContent=Math.round(z)+' m, '+num(f*R.km);const w=t.offsetWidth/2;t.style.left=Math.max(w-f*b.width,Math.min(b.width-w-f*b.width,0))+'px';G.classList.add('las')};
   G.onpointermove=e=>{if(G.dataset.pa)las(e)};G.onpointerup=G.onpointercancel=()=>{delete G.dataset.pa;G.classList.remove('las');const N=G.querySelector('.nal');if(N)N.hidden=true};G.oncontextmenu=e=>e.preventDefault()}
  G.innerHTML=h;
- // Bitar kortare än en procent av rundan slås ihop med grannen, så att randen går att läsa
- const Y=[];for(const [l,m] of R.ytor||[]){const q=Y[Y.length-1];if(q&&(q[1]===m||l<R.km*.012))q[0]+=l;else Y.push([l,m])}$('kb').innerHTML=Y.map(([l,m])=>`<i class="${m?'m':''}" style="flex-grow:${l.toFixed(3)}"></i>`).join('');
  const X=[];for(let k=0;k<=R.km-kmst*.35;k+=kmst)X.push(k);const g=R.soft===undefined?null:R.soft*R.km;
  $('ks').innerHTML=`<div class="kx">${X.map((k,i)=>`<span style="left:${k/R.km*100}%">${k}${i===X.length-1?' km':''}</span>`).join('')}</div>`+(g===null?'':`<div class="ku"><span aria-label="Grus och stig">${ikon('grus')}${num(g)}</span><span aria-label="Asfalt">${ikon('asfalt')}${num(R.km-g)}</span></div>`);
- if(!forst)rors(G,[{opacity:.15},{opacity:1}],{duration:380}),rors($('kb'),[{opacity:.15},{opacity:1}],{duration:380})}
+ if(!forst)rors(G,[{opacity:.15},{opacity:1}],{duration:380})}
 // Rundan får namn av slingan den går runt, annars av platsen den når längst bort. Två rundor får aldrig samma namn.
 const OD=new Map(),namnet=R=>R.delar?utanKm(R.slinga):R.namn||'';
 function namnge(){if(!ready||!routes.length)return;for(const f of map.querySourceFeatures('openmaptiles',{sourceLayer:'place'})){const p=f.properties,n=p['name:sv']||p.name;if(!n||f.geometry.type!=='Point'||!/^(suburb|neighbourhood|quarter|hamlet|village|island|isolated_dwelling|town|city)$/.test(p.class))continue;OD.set(n,[f.geometry.coordinates,/town|city/.test(p.class)?.5:1])}
