@@ -1,5 +1,5 @@
 {
-const V='66',$=i=>document.getElementById(i),B=document.body.classList;
+const V='67',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -76,11 +76,13 @@ map.on('style.load',()=>{
  map.addLayer({id:'led1',type:'line',source:'leder',layout:L,paint:{'line-color':col,'line-width':lw(1.6,2.8,5)}},under);
  map.addLayer({id:'ledV',type:'line',source:'leder',filter:['==',['get','i'],-1],layout:L,paint:{'line-color':col,'line-width':lw(4,7,11)}},under);
  map.addSource('gamla',{type:'geojson',data:empty});map.addLayer({id:'gamla',type:'line',source:'gamla',layout:{...L,visibility:'none'},paint:{'line-color':'#cbc7c0','line-width':['interpolate',['linear'],['zoom'],11,2.5,15,6]}},'led0');
+ map.addSource('vagval',{type:'geojson',data:empty});map.addLayer({id:'vagval0',type:'line',source:'vagval',layout:L,paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],11,3,15,8]}},under);map.addLayer({id:'vagval1',type:'line',source:'vagval',filter:['==',['get','v'],-1],layout:L,paint:{'line-color':'#8b8780','line-width':['interpolate',['linear'],['zoom'],11,2,15,4],'line-dasharray':[0,2.2]}},under);map.addLayer({id:'vagval2',type:'line',source:'vagval',filter:['==',['get','v'],1],layout:L,paint:{'line-color':'#8b8780','line-width':['interpolate',['linear'],['zoom'],11,1.6,15,3.5]}},under);
  map.addSource('rt',{type:'geojson',data:empty,lineMetrics:true});
  map.addLayer({id:'rt0',type:'line',source:'rt',layout:L,paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],11,8.5,15,12]}},under);
  map.addLayer({id:'rt1',type:'line',source:'rt',layout:L,paint:{'line-color':ACC,'line-width':['interpolate',['linear'],['zoom'],11,5,15,8]}},under);
  const c=document.createElement('canvas');c.width=c.height=48;const x=c.getContext('2d');x.lineCap=x.lineJoin='round';x.lineWidth=6;x.strokeStyle='#fff';x.beginPath();x.moveTo(19,14.5);x.lineTo(28.5,24);x.lineTo(19,33.5);x.stroke();
  map.addImage('pil',x.getImageData(0,0,48,48),{pixelRatio:2});
+ map.addSource('gata',{type:'geojson',data:empty});map.addLayer({id:'gata0',type:'line',source:'gata',layout:L,paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],11,8,15,14]}});map.addLayer({id:'gata1',type:'line',source:'gata',layout:L,paint:{'line-color':'#141413','line-width':['interpolate',['linear'],['zoom'],11,4,15,8]}});
  map.addSource('ledp',{type:'geojson',data:empty});map.addLayer({id:'ledp',type:'symbol',source:'ledp',minzoom:11,maxzoom:13.6,layout:{'text-field':['get','n'],'text-font':['Noto Sans Bold'],'text-size':13,'text-anchor':'center','text-justify':'center','text-max-width':9,'text-padding':8},paint:{'text-color':col,'text-halo-color':'#fff','text-halo-width':2}});
  map.addLayer({id:'lednamn',type:'symbol',source:'leder',minzoom:13.6,filter:['!=',['get','n'],''],layout:{'symbol-placement':'line','symbol-spacing':260,'text-field':['get','n'],'text-font':['Noto Sans Bold'],'text-size':13,'text-rotation-alignment':'viewport','text-pitch-alignment':'viewport','text-max-width':9},paint:{'text-color':col,'text-halo-color':'#fff','text-halo-width':2}});
  map.addSource('rtg',{type:'geojson',data:empty});map.addLayer({id:'rtg',type:'line',source:'rtg',layout:L,paint:{'line-color':'#ffc2b1','line-width':['interpolate',['linear'],['zoom'],11,5,15,8]}},under);
@@ -93,7 +95,7 @@ map.on('style.load',()=>{
  map.addLayer({id:'pil',type:'symbol',source:'ty',filter:['==',['get','s'],0],layout:{'symbol-placement':'line','symbol-spacing':['interpolate',['linear'],['zoom'],11,64,15,44],'icon-size':['interpolate',['linear'],['zoom'],11,.55,13,.7,15,1],'icon-image':'pil','icon-allow-overlap':true,'icon-ignore-placement':true,'icon-rotation-alignment':'map'}});
  map.once('idle',()=>{const a=document.querySelector('.maplibregl-ctrl-attrib');a&&(a.classList.remove('maplibregl-compact-show'),a.removeAttribute('open'))});
  map.addImage('vat',RANDER,{pixelRatio:2});try{hojdkurvor(map)}catch(e){console.log('höjd',''+e)}
- ready=true;gamla();ritaLeder();ritaPlatser();grus();draw(!running);if(running)follow(true)});map.on('styleimagemissing',()=>{});
+ ready=true;gamla();ritaVal();ritaLeder();ritaPlatser();grus();draw(!running);if(running)follow(true)});map.on('styleimagemissing',()=>{});
 const lugnt=matchMedia('(prefers-reduced-motion:reduce)');
 const el=(c,t='')=>{const d=document.createElement('div');d.className=c;d.textContent=t;return d};
 const startM=new maplibregl.Marker({subpixelPositioning:true,element:el('st','Start'),draggable:true,anchor:'bottom',offset:[0,-15]});
@@ -108,8 +110,8 @@ const skelett=()=>{const C=$('cards');C.hidden=false;if(C.querySelector('.sken')
 const pct=v=>Math.round(v*100)+' % ';
 // Första sökningen väntar in listan med slingor, högst sex sekunder
 let vantar=true,vill=false,reserv=null;const slingorKlara=()=>{if(!vantar)return;vantar=false;if(vill)ask()};setTimeout(slingorKlara,6000);
-function ask(){if(!start)return;busy=true;skelett();letar();if(vantar){vill=true;return}setEdit(false);startM.setLngLat(start);satt(startM);vader(start);worker.postMessage({t:'find',job:++job,lon:start[0],lat:start[1],...sel,run:keys})}
-function restore(){busy=true;worker.postMessage({t:'restore',job:++job,lon:routes[0].line[0][0],lat:routes[0].line[0][1],...sel,km:Math.max(sel.km,...routes.map(r=>r.km)),run:keys,routes:routes.map(r=>({line:r.line,wp:r.wp}))})}
+function ask(){if(!start)return;busy=true;skelett();letar();if(vantar){vill=true;return}setEdit(false);startM.setLngLat(start);satt(startM);vader(start);worker.postMessage({t:'find',job:++job,lon:start[0],lat:start[1],...sel,run:keys,...valda()})}
+function restore(){busy=true;worker.postMessage({t:'restore',job:++job,lon:routes[0].line[0][0],lat:routes[0].line[0][1],...sel,km:Math.max(sel.km,...routes.map(r=>r.km)),run:keys,...valda(),routes:routes.map(r=>({line:r.line,wp:r.wp}))})}
 function dist(a,b){const k=Math.cos(a[1]*Math.PI/180);return Math.hypot((a[0]-b[0])*111.585*k,(a[1]-b[1])*111.335)}
 // Google Maps tar högst nio punkter mellan start och mål, så rundan delas i tio lika långa bitar
 const same=(a,b)=>a.km.toFixed(3)===b.km.toFixed(3)&&a.line.length===b.line.length&&(''+a.line[0])===(''+b.line[0]);
@@ -177,12 +179,12 @@ const medvind=R=>{const c=langs(R),T=c[c.length-1];let a=0;for(let i=1;i<c.lengt
 const VAL={vatten:['water','mest vatten'],tyst:['quiet','lugnast'],upplyst:['lit','mest upplyst'],land:['natur','mest natur'],skog:['skog','mest skog'],led:['led','mest led'],grus:['soft','mest grus'],asfalt:['hart','mest asfalt'],backigt:['kup','mest backar']};
 function basta(L){const [f,ord]=VAL[sel.feel]||VAL.land,blast=VD&&VD.v>=3.4,topp=k=>Math.max(...L.map(R=>R[k]||0));for(const R of L){R.hart=1-R.soft;R.kup=R.h?Math.min(1.5,R.h.upp/R.km/8):0}
  L.forEach((R,i)=>{let a=0;if(blast){a=medvind(R);if(a<-.05){vand(R);worker.postMessage({t:'flip',r:i});a=-a}}const m=morkt(R),S=[];if(R.delar)S.push(utanKm(R.slinga));if(R[f]>.25&&R[f]===topp(f))S.push(ord);if(m&&R.lit>.4&&R.lit===topp('lit')&&!S.includes('mest upplyst'))S.push('mest upplyst');if(a>.2)S.push('medvind hem');if(keys.length&&sel.streets==='nya'&&R.fresh>.7)0;R.skal=S.slice(0,2);
-  R.po=(R[f]||0)+(blast?a*.4*Math.min(1,VD.v/8):0)+(m?(R.lit||0)*.5:0)+(keys.length?(R.fresh||0)*(sel.streets==='nya'?.3:-.3):0)-Math.abs(R.km-sel.km)/sel.km*1.2+(R.delar?.1:0)-(R.varv>1?1:0)});
+  R.po=(R[f]||0)+(blast?a*.4*Math.min(1,VD.v/8):0)+(m?(R.lit||0)*.5:0)+(keys.length?(R.fresh||0)*(sel.streets==='nya'?.3:-.3):0)-Math.abs(R.km-sel.km)/sel.km*1.2+(R.delar?.1:0)-(R.varv>1?1:0)-(1-(R.quiet??1))*.6});
  const o=L.map((_,i)=>i).sort((a,b)=>L[b].po-L[a].po).slice(0,8);worker.postMessage({t:'ordna',o});return o.map(i=>L[i])}
 // Prickar längs rundan visar var man kan ta tag
 function grepp(){const R=routes[cur];if(!R||!editing)return;const c=langs(R),T=c[c.length-1],n=Math.max(5,Math.min(9,Math.round(T/1.2)));for(let i=1;i<n;i++){const j=c.findIndex(x=>x>=T*i/n),f=(T*i/n-c[j-1])/((c[j]-c[j-1])||1),a=R.line[j-1],b=R.line[j];marks.push(new maplibregl.Marker({subpixelPositioning:true,element:el('grepp')}).setLngLat([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]).addTo(map))}}
 $('klar').onclick=()=>{if(busy)return;setEdit(false);to(fore);draw(true);keep()};
-worker.onmessage=({data:m})=>{if(m.job!==job)return;
+worker.onmessage=({data:m})=>{if(m.t==='gata'){gataSvar(m);return}if(m.job!==job)return;
  if(m.t==='fel'){busy=false;console.log(m.detail);if(reserv){routes=reserv;reserv=null;cur=0;draw(true);return}if(!routes.length||letarNu){routes=[];draw();say(m.text)}return}
  if(m.t==='nej'){busy=false;sistRitad=null;draw();return}
  if(m.t==='restored'){busy=false;m.routes.forEach((r,i)=>{if(r&&routes[i])Object.assign(routes[i],{...r,line:routes[i].line,wp:routes[i].wp,delar:routes[i].delar,varv:routes[i].varv,slinga:routes[i].slinga,h:routes[i].h})});draw();keep();arrive();return}
@@ -202,7 +204,7 @@ const snygg=n=>n.replace(/,?\s*(\d+(?:[.,]\d+)?)\s*km\b/i,' $1 km').replace(/(\d
 const ledText=l=>l.n?snygg(l.n):{vandring:'Vandringsled',motion:'Motionsspår',mtb:'Mtb-spår'}[l.t];
 function valj(i,visa){vald=i;if(ready)map.setFilter('ledV',['==',['get','i'],i]);if(i<0){near();return}const l=leder[i];if(visa){const b=new maplibregl.LngLatBounds();L0(l).forEach(p=>b.extend(p));const p=me||start;if(!l.km&&p){const a=narmast(l,p)[1];map.easeTo({center:a,zoom:12.5,offset:[0,-vis/2]})}else map.fitBounds(b,{padding:{top:60,left:40,right:78,bottom:vis+70},duration:500})}touched=Date.now();near()}
 // Slingan blir en runda från där du är: dit, runt och hem
-function springSlinga(){const i=vald;if(!leder[i])return;if(me)start=me;manual=guess=false;busy=true;setEdit(false);skelett();letar();valj(-1);to(1);worker.postMessage({t:'slinga',job:++job,i,lon:start[0],lat:start[1],...sel,run:keys})}
+function springSlinga(){const i=vald;if(!leder[i])return;if(me)start=me;manual=guess=false;busy=true;setEdit(false);skelett();letar();valj(-1);to(1);worker.postMessage({t:'slinga',job:++job,i,lon:start[0],lat:start[1],...sel,run:keys,...valda()})}
 // Grusvägar och stigar syns även när man är utzoomad. Kartrutorna är samma som rundorna räknas på.
 const gr=new Map();let gi=null;
 async function grus(){if(!ready||map.getZoom()<11||map.getZoom()>16)return;try{gi=gi||new Set(await(await fetch('d/index.json?v='+V)).json());const b=map.getBounds(),new_=[];for(let y=Math.floor(b.getSouth()/.05);y<=Math.floor(b.getNorth()/.05);y++)for(let x=Math.floor(b.getWest()/.1);x<=Math.floor(b.getEast()/.1);x++){const k=y+'_'+x;if(gi.has(k)&&!gr.has(k)){gr.set(k,null);new_.push(k)}}
@@ -234,7 +236,21 @@ $('his').onclick=()=>{if(regnar)visaRegn(false);vecka=-1;legend(false);historik(
 H.addEventListener('touchstart',e=>{const y=e.touches[0].clientY;d=K.contains(e.target)&&K.scrollTop>0?null:{y,x:e.touches[0].clientX,t:performance.now(),k:0,on:false}},{passive:true});
 H.addEventListener('touchmove',e=>{if(!d)return;const k=e.touches[0].clientY-d.y;if(!d.on){if(Math.abs(k)<8)return;if(k<0||Math.abs(e.touches[0].clientX-d.x)>k){d=null;return}d.on=true;H.classList.remove('snap');H.style.animation='none'}e.preventDefault();d.k=Math.max(0,k);H.style.transform=`translateY(${d.k}px)`},{passive:false});
 H.addEventListener('touchend',()=>{if(!d||!d.on){d=null;return}const v=d.k/(performance.now()-d.t),k=d.k;d=null;H.classList.add('snap');if(k>140||v>.5&&k>30)ner();else H.style.transform='';setTimeout(()=>{H.style.animation=''},600)})}
-function list(){const L=$('list');L.textContent='';if(!saved.length){const p=document.createElement('p');p.textContent='Tryck på bokmärket så hamnar rundan här.';L.append(p);return}
+// Vägar du valt bort eller gärna tar. Håll fingret på en väg för att välja.
+let vagval=[],gId=0,gM=null,gP=null;
+const valda=()=>({undvik:vagval.filter(x=>x.v<0).flatMap(x=>x.keys),garna:vagval.filter(x=>x.v>0).flatMap(x=>x.keys)});
+function ritaVal(){if(!ready)return;map.getSource('vagval').setData({type:'FeatureCollection',features:vagval.map(x=>({type:'Feature',properties:{v:x.v},geometry:{type:'LineString',coordinates:x.line}}))})}
+function gataBort(){if(gM){gM.remove();gM=null}if(ready)map.getSource('gata').setData(empty)}
+function gataVid(p){if(running||editing||regnar||valjer||busy||!ready)return;const q=map.unproject(p);gP=[q.lng,q.lat];tyst=Date.now();worker.postMessage({t:'gata',id:++gId,lon:gP[0],lat:gP[1]})}
+function gataNamn(L){let b=.025,n='';const M=L[L.length>>1];for(const f of map.querySourceFeatures('openmaptiles',{sourceLayer:'transportation_name'})){const p=f.properties,m=p['name:sv']||p.name;if(!m)continue;const G=f.geometry.type==='LineString'?[f.geometry.coordinates]:f.geometry.type==='MultiLineString'?f.geometry.coordinates:[];if(!G.length)continue;const d=narmast({g:G},gP)[0]+narmast({g:G},M)[0]*.15;if(d<b){b=d;n=m}}return n}
+function gataSvar(m){if(m.id!==gId||!m.g||running||editing)return;gataBort();tyst=Date.now();const{line,keys:k}=m.g,S_=new Set(k),fore=vagval.find(x=>x.keys.filter(q=>S_.has(q)).length>Math.min(x.keys.length,k.length)*.5),L=fore?fore.line:line;map.getSource('gata').setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:L}});
+ const E=el('vval'),val=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=e=>{e.stopPropagation();f();kv.set('vagval',vagval);gataBort();ritaVal();stangKort();if(start&&!busy)ask()};E.append(b)},ny=v=>()=>{if(fore)fore.v=v;else vagval.unshift({at:Date.now(),v,n:gataNamn(line),line,keys:k})};
+ if(!fore||fore.v>0)val('Undvik',ny(-1));if(!fore||fore.v<0)val('Gärna',ny(1));if(fore)val('Ta bort',()=>{vagval.splice(vagval.indexOf(fore),1)});
+ for(const t of ['touchstart','mousedown','pointerdown'])E.addEventListener(t,e=>e.stopPropagation(),{passive:true});gM=new maplibregl.Marker({element:E,anchor:'bottom',offset:[0,-22],subpixelPositioning:true}).setLngLat(gP).addTo(map);E.style.zIndex=8;const r=E.getBoundingClientRect(),W=innerWidth;if(r.left<12)gM.setOffset([12-r.left,-22]);else if(r.right>W-12)gM.setOffset([W-12-r.right,-22])}
+const stangKort=()=>{if(step>1)to(1)};
+map.on('click',()=>{if(gM&&Date.now()-tyst>500)gataBort()});map.on('movestart',e=>{if(e.originalEvent)gataBort()});
+function vagar(){const L=$('vagar');L.textContent='';$('vagarh').hidden=!vagval.length;for(const x of vagval){const r=el('r'),o=document.createElement('button'),b=document.createElement('button');o.textContent=(x.n||'Namnlös väg')+', '+(x.v<0?'undvik':'gärna');b.textContent='Ta bort';b.className='g';o.onclick=()=>{stangHistorik();to(0);const B_=new maplibregl.LngLatBounds();x.line.forEach(p=>B_.extend(p));map.fitBounds(B_,{padding:{top:140,left:60,right:90,bottom:vis+60},maxZoom:15.5,duration:600})};b.onclick=()=>{vagval.splice(vagval.indexOf(x),1);kv.set('vagval',vagval);ritaVal();vagar();if(start&&!busy&&!running)ask()};r.append(o,b);L.append(r)}}
+function list(){vagar();const L=$('list');L.textContent='';if(!saved.length){const p=document.createElement('p');p.textContent='Tryck på bokmärket så hamnar rundan här.';L.append(p);return}
  for(const s of saved){const r=el('r'),o=document.createElement('button'),x=document.createElement('button');o.textContent=`${num(s.route.km)} ${namnet(s.route)||word('feel',s.sel.feel)}, ${new Date(s.at).toLocaleDateString('sv-SE',{day:'numeric',month:'short'})}`;x.textContent='Ta bort';x.className='g';
   o.onclick=()=>{stangHistorik();sel={...sel,km:Math.max(KMIN,Math.min(KMAX,Math.round(s.sel.km))),feel:TYPER.some(t=>t[0]===s.sel.feel)?s.sel.feel:'land'};showSel();routes=[JSON.parse(JSON.stringify(s.route))];cur=0;start=routes[0].line[0];manual=true;setEdit(false);to(1);draw(true);keep();restore()};
   x.onclick=()=>{if(x.textContent==='Ta bort'){x.textContent='Säkert?';x.className='on';setTimeout(()=>{x.textContent='Ta bort';x.className='g'},3000);return}saved.splice(saved.indexOf(s),1);kv.set('saved',saved);list();draw()};r.append(o,x);L.append(r)}}
@@ -281,7 +297,7 @@ const fria=()=>{map.dragPan.enable();map.touchZoomRotate.enable()};
 const slapp=()=>{if(!g)return;clearTimeout(g.t);if(g.m){g.m.remove();fria()}g=null};
 const ner=e=>{const h=g&&g.q;slapp();if(h){sistRitad=null;draw()}if(e.touches&&e.touches.length>1||e.button||busy||running||!routes[cur]||vald>=0)return;g={p:punkt(e)};if(editing)tag();else g.t=setTimeout(tag,360)};
 function tag(){const R=routes[cur];if(!g||!R)return;const c=langs(R);let b=26,k=-1,at=null;for(let i=1;i<R.line.length;i++){const a=map.project(R.line[i-1]),z=map.project(R.line[i]),vx=z.x-a.x,vy=z.y-a.y,L=vx*vx+vy*vy,t=L?Math.max(0,Math.min(1,((g.p[0]-a.x)*vx+(g.p[1]-a.y)*vy)/L)):0,d=Math.hypot(a.x+t*vx-g.p[0],a.y+t*vy-g.p[1]);if(d<b){b=d;k=c[i-1]+(c[i]-c[i-1])*t;at=[a.x+t*vx,a.y+t*vy]}}
- if(k<0){g=null;return}clearTimeout(tryck);if(!editing)setEdit(true);map.stop();map.dragPan.disable();map.touchZoomRotate.disable();touched=Date.now();$('tips').hidden=true;kv.set('tips',9);g.k=k;g.R=R;g.at=map.unproject(at);g.m=new maplibregl.Marker({subpixelPositioning:true,element:el('tag')}).setLngLat(g.at).addTo(map);g.m.getElement().style.zIndex=5}
+ if(k<0){const p=g.p;g=null;if(!editing)gataVid(p);return}clearTimeout(tryck);if(!editing)setEdit(true);map.stop();map.dragPan.disable();map.touchZoomRotate.disable();touched=Date.now();$('tips').hidden=true;kv.set('tips',9);g.k=k;g.R=R;g.at=map.unproject(at);g.m=new maplibregl.Marker({subpixelPositioning:true,element:el('tag')}).setLngLat(g.at).addTo(map);g.m.getElement().style.zIndex=5}
 const bredd=()=>Math.min(Math.max(.25,dist([g.at.lng,g.at.lat],g.q)*1.3),2,g.R.km*.2);
 const dra=e=>{if(!g)return;const p=punkt(e);if(!g.m){if(e.touches&&e.touches.length>1||Math.hypot(p[0]-g.p[0],p[1]-g.p[1])>9)slapp();return}if(e.cancelable)e.preventDefault();e.stopPropagation();touched=Date.now();const x=map.unproject(p);g.q=[x.lng,x.lat];g.m.setLngLat(x);const c=langs(g.R),w=bredd(),L=g.R.line;let i=c.findIndex(x=>x>=g.k-w),j=c.findIndex(x=>x>=g.k+w);if(j<0)j=L.length-1;ritar++;strack(1);visa(0);map.getSource('rt').setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:L.slice(0,i+1).concat([g.q],L.slice(j))}})};
 const upp=e=>{if(!g)return;clearTimeout(g.t);if(!g.m){g=null;return}e.stopPropagation();if(!g.q||dist([g.at.lng,g.at.lat],g.q)<.02){slapp();sistRitad=null;draw();return}const w=bredd(),x=g;g=null;x.m.remove();fria();busy=true;clearTimeout(tryck);worker.postMessage({t:'dra',job,r:cur,k:x.k,w,lon:x.q[0],lat:x.q[1]})};
@@ -333,7 +349,7 @@ function fakta(){const R=routes[cur],M=$('fakta');kurv();if(!R){M.textContent=fa
  if(VD){const a=medvind(R);cell(VD.v<2?'Vind':a>.2?'Medvind hem':a<-.2?'Motvind hem':'Växlande vind',Math.round(VD.v)+' m/s');sub(VD.v<1.5?'Lugnt':VD.v<3.4?'Svag':VD.v<8?'Måttlig':VD.v<13.9?'Frisk':VD.v<24.5?'Hård':'Storm')}
  slut();
  if(W&&W.i>=0){const t=el('regn'),m=Math.max(2,...W.A.map(x=>x[1]));t.innerHTML=`<div>${W.A.map(x=>`<i style="height:${x[1]<.05?0:Math.max(8,x[1]/m*100)}%"></i>`).join('')}</div><p><span>Nu</span><span>1 h</span><span>2 h</span></p>`;t.setAttribute('role','img');t.setAttribute('aria-label',`Regn ${W.nar}`);F.append(t)}
- rut();g.classList.add('tre');P('Natur',R.natur);P('Vid vatten',R.water);P('Bebyggelse',R.stad);slut();
+ rut();g.classList.add('tre');P('Natur',R.natur);P('Vid vatten',R.water);P(R.quiet===undefined?'Bebyggelse':'Större väg',R.quiet===undefined?R.stad:1-R.quiet);slut();
  rut();if(R.delar&&R.delar[0]+R.delar[2]>=.15){cell(utanKm(R.slinga),(R.varv>1?R.varv+' × ':'')+num(R.delar[1]));cell('Dit och hem',ett(R.delar[0])+' + '+ett(R.delar[2])+' km')}
  slut();
  visaMening(R);
@@ -430,7 +446,7 @@ setInterval(()=>{if(!document.hidden&&!denied&&Date.now()-fixAt>(running?12000:3
 const from=p=>{start=p;map.jumpTo({center:p});ask();near()};
 const visaKarta=()=>B.remove('start');map.once('load',visaKarta);setTimeout(visaKarta,1800);
 (async()=>{
- const st=await kv.get('state');saved=await kv.get('saved')||[];logg=await kv.get('logg')||[];keys=await kv.get('keys');
+ const st=await kv.get('state');saved=await kv.get('saved')||[];logg=await kv.get('logg')||[];vagval=await kv.get('vagval')||[];ritaVal();keys=await kv.get('keys');
  if(!keys){try{keys=JSON.parse(localStorage.getItem('run.keys'))||[];sel=Object.assign(sel,JSON.parse(localStorage.getItem('run.sel')))}catch{keys=keys||[]}if(keys.length)kv.set('keys',keys)}try{localStorage.removeItem('run.keys');localStorage.removeItem('run.sel')}catch{}
  if(st&&st.sel)sel=Object.assign(sel,st.sel,{streets:'nya',pass:'lugnt'});if(!TYPER.some(t=>t[0]===sel.feel)||st&&+st.v<45)sel.feel='grus';sel.km=Math.max(KMIN,Math.min(KMAX,Math.round(+sel.km||10)));showSel();step=st&&st.running&&Date.now()-st.running<6*36e5?0:1;
  keys=keys||[];gamla();if(st&&st.routes&&st.routes.length){routes=st.routes;cur=Math.min(st.cur||0,routes.length-1);start=st.start;manual=st.manual;if(st.running&&Date.now()-st.running<6*36e5){mode(st.running);gjort=await kv.get('gjort')||0;fixT=Math.max(running,await kv.get('fixT')||0);stoppad=st.stoppad||0;awake()}if(stoppad)pausa(stoppad);if((st.v!==V||Date.now()-(st.at||0)>72e5)&&!running&&start&&routes[cur]&&!routes[cur].ed&&isSaved(routes[cur])<0){reserv=routes;routes=[];ask();to(1)}else{to(running&&!stoppad?0:1);draw(!running);if(running)follow(true);restore()}}else{draw();skelett();letar();to(1);setTimeout(()=>{if(!start&&!busy)say('Hämtar din plats')},4000)}
@@ -528,6 +544,7 @@ function mening(R,V_){const S=x=>x?x[0].toUpperCase()+x.slice(1)+'.':'',kn=R.h&&
  if(bort)a+=', ut mot '+bort+(hem?' och hem '+(hem.b<.22?'genom ':'förbi ')+hem.n:' och tillbaka');else if(P.length)a+=' förbi '+P.sort((x,y)=>x.b-y.b).slice(0,2).sort((x,y)=>x.k-y.k).map(x=>x.n).join(' och ');
  const g=grusdel(R),B=backe(R),s=R.soft;let b='';
  if(s>=.8)b='grus nästan hela vägen';else if(s<=.15)b='asfalt nästan hela vägen';else if(g){const[x,y,z]=g,h=.62,l=.42;b=x>=h&&z<=l?'mest grus först, asfalt på slutet':x<=l&&z>=h?'asfalt först, grus på slutet':y>=h&&x<=l&&z<=l?'gruset ligger i mitten':x>=h&&z>=h&&y<=l?'grus i början och slutet':s>=.55?'mest grus':s<=.4?'mest asfalt':'lika delar grus och asfalt'}
+ {const st=R.quiet===undefined?0:(1-R.quiet)*R.km,bo=vagval.filter(x=>x.v<0&&x.n&&!(R.und>.02)&&narmast({g:[R.line]},x.line[x.line.length>>1])[0]<.3)[0];if(bo)b=b?b+', runt '+bo.n:'går runt '+bo.n;if(st>=1.5)b+=(b?', och ':'')+Math.round(st)+'\u00a0km nära större väg'}
  if(B&&B.upp>=14){const q=B.km<.6?'direkt från start':'efter '+km_(B.km);b=b?b+', och längsta backen kommer '+q:'längsta backen kommer '+q}
  const T=RD||VD&&VD.prog,sno=T&&T.temp<=.5,w=V_||vatt(R),n=w.length-1,vat=w.map(x=>x>.05),i=vat.indexOf(true),c=[];
  if(i>=0){const m=Math.max(...w),ord=sno?(m<.5?'lätt snöfall':'snö'):m<.2?'duggregn':m<.7?'lätt regn':m<4?'regn':'kraftigt regn',k=vat.filter(Boolean).length/(n+1);c.push(k>=.75?ord+' hela vägen':i===0?ord+' i början':i/n>=.8?ord+' på slutet':ord+' efter '+km_(R.km*i/n))}else if(T||V_)c.push('uppehåll');

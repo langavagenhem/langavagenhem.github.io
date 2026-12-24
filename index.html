@@ -113,6 +113,7 @@ body:not(.running):not(.valjer):not(.vader) #peek{min-height:calc(54px - 26px*va
 #sheet.snap #val,#sheet.snap #men{transition:height .5s var(--m),opacity .35s var(--m)}
 #kurv{margin-top:calc(16px*var(--r,0))}#kh{height:calc(32px*var(--r,0))!important}#kh span:first-child{color:var(--ink)}#kh span{line-height:20px}#ks{border:0!important;margin-top:calc(2px*var(--r,0))!important}.sta i{border-radius:1.5px}
 #fakta{padding-bottom:20px!important}#fakta .rut{margin-top:36px;padding-top:0;border:0;gap:16px 16px}#fakta .regn+.rut{margin-top:32px}#fakta .cell{padding-top:0}#fakta .cell u{margin-bottom:0}#fakta .cell b{margin-top:1px}#fakta .regn{margin-top:16px}
+.vval{display:flex;background:var(--ink);border-radius:24px;box-shadow:0 8px 24px rgba(0,0,0,.25);overflow:hidden}.vval button{height:48px;padding:0 18px;color:#fff;font:600 17px/1 -apple-system,Inter,system-ui,sans-serif}.vval button+button{border-left:1px solid rgba(255,255,255,.22)}
 </style></head><body class="start">
 <div id="map"></div><div id="matt"></div>
 <div id="topp" class="glass"><button id="om" aria-label="Vad kartan visar" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.1"/><path d="M12 11.2v5M12 7.6v.1" stroke-width="2.1"/></svg></button><button id="his" aria-label="Historik"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.300 9.200a8.300 8.300 0 1 1-.5 3.600M4 4.600v4.700h4.700M12 7.800v4.500l3 1.800"/></svg></button><button id="mo" aria-label="Regn på kartan" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.4 14.6a3.9 3.9 0 0 1-.3-7.8 5.2 5.2 0 0 1 10 1.2 3.3 3.3 0 0 1-.4 6.600zM8.600 18l-.9 2.200M12.500 18l-.9 2.200M16.400 18l-.9 2.200"/></svg></button></div>
@@ -121,7 +122,7 @@ body:not(.running):not(.valjer):not(.vader) #peek{min-height:calc(54px - 26px*va
 <button id="klar" aria-label="Klar"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.2 12.6l4.4 4.4L18.8 7.6"/></svg></button>
 <div id="tips" class="glass" hidden>Håll fingret på rundan för att ändra den</div>
 <button id="near" class="glass" hidden></button>
-<div id="hist" hidden><button id="hgrip" aria-label="Stäng historik"></button><div id="hskroll"><h2 class="hh">Historik</h2><div id="hin"></div><h2>Sparade rundor</h2><div id="list"></div></div></div>
+<div id="hist" hidden><button id="hgrip" aria-label="Stäng historik"></button><div id="hskroll"><h2 class="hh">Historik</h2><div id="hin"></div><h2>Sparade rundor</h2><div id="list"></div><h2 id="vagarh" hidden>Dina vägar</h2><div id="vagar"></div></div></div>
 <div id="sheet">
 <button id="grip" aria-label="Visa mer eller mindre"></button>
 <div id="val"><div id="cards"></div></div>
@@ -137,5 +138,5 @@ body:not(.running):not(.valjer):not(.vader) #peek{min-height:calc(54px - 26px*va
 <div id="kn"><button id="go">Starta</button><button id="ran" hidden>Avsluta</button><button id="stop" hidden>Pausa</button></div>
 <script src="lib/maplibre-gl.js?v=4.7.1"></script>
 <script src="lib/maplibre-contour.js?v=0.1.0"></script>
-<script src="style.js?v=66"></script>
-<script src="app.js?v=66"></script></body></html>
+<script src="style.js?v=67"></script>
+<script src="app.js?v=67"></script></body></html>

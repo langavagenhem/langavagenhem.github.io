@@ -43,7 +43,19 @@ function snap(x, y) {
 const ekey = e => { const a = G.A[e], b = G.B[e]; const f = i => Math.round(G.X[i] / KX * 1e5) + ',' + Math.round(G.Y[i] / KY * 1e5); const p = f(a), q = f(b); return p < q ? p + ' ' + q : q + ' ' + p };
 // extra: 'grus' eller 'natur' ger förslag med annan karaktär än grundvalet
 const hart = o => o.feel === 'upplyst' || o.feel === 'asfalt';
+// Vägar du valt bort eller gärna tar, som nycklar för varje bit
+let UND = null, GAR = null, UK = '';
+function valen(o) { const k = (o.undvik || []).length + '|' + (o.garna || []).length + '|' + (o.undvik || [''])[0] + '|' + (o.garna || [''])[0]; if (UK === k && UND && UND.length === G.m) return; UK = k; UND = new Uint8Array(G.m); GAR = new Uint8Array(G.m); const u = new Set(o.undvik || []), g = new Set(o.garna || []); if (u.size || g.size) for (let e = 0; e < G.m; e++) { const q = ekey(e); if (u.has(q)) UND[e] = 1; else if (g.has(q)) GAR[e] = 1 } }
+// Hela vägen kring en punkt: samma vägtyp rakt fram åt båda håll, och gång- och cykelvägen bredvid
+function gata(x, y) {
+  const { X, Y, A, B, L, K, off, adj } = G; let b = -1, bd = 45; for (let e = 0; e < G.m; e++) { const a = A[e], z = B[e]; if (Math.min(X[a], X[z]) - 45 > x || Math.max(X[a], X[z]) + 45 < x || Math.min(Y[a], Y[z]) - 45 > y || Math.max(Y[a], Y[z]) + 45 < y) continue; const vx = X[z] - X[a], vy = Y[z] - Y[a], l = vx * vx + vy * vy, t = l ? Math.max(0, Math.min(1, ((x - X[a]) * vx + (y - Y[a]) * vy) / l)) : 0, d = Math.hypot(X[a] + t * vx - x, Y[a] + t * vy - y) - (K[e] >= 6 && K[e] < 14 ? 4 : 0); if (d < bd) { bd = d; b = e } } if (b < 0) return null;
+  const ga = (e, n) => { const ut = []; let d = 0; while (d < 600) { const f = A[e] === n ? B[e] : A[e], r = Math.atan2(Y[n] - Y[f], X[n] - X[f]); let m = -1, mv = .6; for (let j = off[n]; j < off[n + 1]; j++) { const q = adj[j]; if (q === e || ut.includes(q) || q === b) continue; const v = A[q] === n ? B[q] : A[q]; let t = Math.abs(Math.atan2(Y[v] - Y[n], X[v] - X[n]) - r); if (t > Math.PI) t = 2 * Math.PI - t; if (K[q] !== K[e]) t += .35; if (t < mv) { mv = t; m = q } } if (m < 0) break; ut.push(m); d += L[m]; n = A[m] === n ? B[m] : A[m]; e = m } return ut };
+  const a = ga(b, A[b]), z = ga(b, B[b]), es = [...a.reverse(), b, ...z]; let n = a.length ? (A[es[0]] === A[es[1]] || A[es[0]] === B[es[1]] ? B[es[0]] : A[es[0]]) : A[b]; const ns = [n]; for (const e of es) { n = A[e] === n ? B[e] : A[e]; ns.push(n) }
+  const med = new Set(es); for (let e = 0; e < G.m; e++) { if (med.has(e) || L[e] < 4) continue; const mx = (X[A[e]] + X[B[e]]) / 2, my = (Y[A[e]] + Y[B[e]]) / 2, r = Math.atan2(Y[B[e]] - Y[A[e]], X[B[e]] - X[A[e]]); for (let i = 1; i < ns.length; i++) { const p = ns[i - 1], q = ns[i], vx = X[q] - X[p], vy = Y[q] - Y[p], l = vx * vx + vy * vy; if (!l) continue; const t = ((mx - X[p]) * vx + (my - Y[p]) * vy) / l; if (t < 0 || t > 1 || Math.hypot(X[p] + t * vx - mx, Y[p] + t * vy - my) > 20) continue; let u = Math.abs(Math.atan2(vy, vx) - r) % Math.PI; if (Math.min(u, Math.PI - u) < .35) { med.add(e); break } } }
+  return { line: ns.map(ll), keys: [...med].map(ekey) };
+}
 function costs(o, extra) {
+  valen(o);
   const run = new Set(o.run || []); C = new Float64Array(G.m); G.old = new Uint8Array(G.m);
   for (let e = 0; e < G.m; e++) {
     const k = G.K[e], f = G.F[e]; let c = BASE[k];
@@ -64,6 +76,8 @@ function costs(o, extra) {
     if (extra === 'grus' && !(f & SOFT)) c *= 1.7;
     if (extra === 'natur') c *= (f & NATUR ? 1 : 1.5) * (f & STAD ? 1.5 : 1);
     if (run.size) { const old = run.has(ekey(e)); G.old[e] = old ? 1 : 0; if (o.streets === 'nya' ? old : !old) c *= 1.7 }
+    if (f & LOUD) c *= 2.1;
+    if (UND[e]) c *= 9; else if (GAR[e]) c *= .5;
     C[e] = G.L[e] * c;
   }
 }
@@ -106,13 +120,14 @@ function judge(R, o) {
   const T = R.len, km = T / 1000; Object.assign(R, { seen, water: w / T, lit: lit / T, soft: soft / T, quiet: 1 - loud / T, fresh: 1 - old / T, natur: nat / T, stad: stad / T, skog: skog / T, led: led / T, par: par / S.length });
   const want = { vatten: R.water, tyst: R.quiet, upplyst: R.lit, grus: R.soft, land: R.natur * .6 + (1 - R.stad) * .4, skog: R.skog, led: R.led, asfalt: 1 - R.soft }[o.feel] || 0;
   R.score = R.off * 9 + R.par * 5 + big / T * 3 - want * 2.2 + (turns / km) * (o.pass === 'lugnt' ? .05 : .14) + (cross / km) * (o.pass === 'lugnt' ? 0 : .06) + st / 300 - (o.streets === 'nya' ? R.fresh : 1 - R.fresh) * .8;
+  let und = 0, gar = 0; for (const e of R.es) { if (UND[e]) und += L[e]; if (GAR[e]) gar += L[e] } R.und = und / T; R.score += loud / T * 1.8 + und / T * 9 - Math.min(.3, gar / T) * 2;
   if (!hart(o)) R.score += R.stad * .9 - R.natur * .5 - R.soft * .7;
   return R;
 }
 const ll = i => [+(G.X[i] / KX).toFixed(6), +(G.Y[i] / KY).toFixed(6)];
 // Underlaget i ordning längs rundan: [km, 1 för grus och stig]
 const ytor = es => { const o = []; for (const e of es) { const m = G.F[e] & SOFT ? 1 : 0, l = G.L[e] / 1000, p = o[o.length - 1]; if (p && p[1] === m) p[0] += l; else o.push([l, m]) } return o.map(([l, m]) => [+l.toFixed(3), m]) };
-const send = R => ({ ytor: ytor(R.es), line: R.ns.map(ll), km: R.len / 1000, water: R.water, lit: R.lit, soft: R.soft, delar: R.delar, varv: R.varv, slinga: R.slinga, quiet: R.quiet, natur: R.natur, stad: R.stad, skog: R.skog, led: R.led, fresh: R.fresh, wp: R.wp.slice(1, -1).map(ll) });
+const send = R => ({ ytor: ytor(R.es), line: R.ns.map(ll), km: R.len / 1000, water: R.water, lit: R.lit, soft: R.soft, delar: R.delar, varv: R.varv, slinga: R.slinga, quiet: R.quiet, natur: R.natur, stad: R.stad, skog: R.skog, led: R.led, und: R.und, fresh: R.fresh, wp: R.wp.slice(1, -1).map(ll) });
 // ---- Bort till en slinga, runt den, och tillbaka
 let slingor = [], varvC = new Map();
 const D2 = (a, b) => { const k = 111.585 * Math.cos(a[1] * Math.PI / 180); return Math.hypot((a[0] - b[0]) * k, (a[1] - b[1]) * 111.335) };
@@ -167,6 +182,7 @@ onmessage = async ({ data: o }) => {
       await load(o.lon, o.lat, o.km, d + l.km / 2.5 + .6); if (me !== job) return; costs(o); rakt(); const R = viaSlinga(snapStart(o.lon * KX, o.lat * KY), l, 0, o); costs(o); if (!R) throw 'Slingan går inte att följa';
       routes = [R]; hist = []; postMessage({ t: 'routes', job: o.job, routes: routes.map(send) }); return;
     }
+    if (o.t === 'gata') { const g = G && gata(o.lon * KX, o.lat * KY); postMessage({ t: 'gata', id: o.id, g }); return }
     if (o.t === 'flip') { const R = routes[o.r]; if (R) { R.es.reverse(); R.ns.reverse(); R.wp.reverse(); if (R.delar) R.delar.reverse() } return }
     if (o.t === 'angra') { const h = hist.pop(); if (h) { routes[h.r] = h.R; postMessage({ t: 'edit', job: o.job, r: h.r, route: send(h.R), left: hist.length }) } return }
     // Rundan dragen med fingret: bara biten runt punkten räknas om, resten ligger kvar
