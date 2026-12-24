@@ -1,5 +1,5 @@
 {
-const V='65',$=i=>document.getElementById(i),B=document.body.classList;
+const V='66',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -522,8 +522,10 @@ function grusdel(R){const Y=R.ytor;if(!Y)return null;const T=Y.reduce((a,x)=>a+x
 // Rundan i ord: vart den går, var gruset och backen ligger, och hur vädret blir medan man springer
 function mening(R,V_){const S=x=>x?x[0].toUpperCase()+x.slice(1)+'.':'',kn=R.h&&R.h.upp/R.km,km_=x=>Math.max(1,Math.round(x))+'\u00a0km';
  let a=(R.h?(kn<3.5?'platt':kn<9?'böljande':kn<16?'kuperad':'backig')+' runda':'runda')+(R.water>=.45?' längs vattnet':R.skog>=.4?' genom skog':R.stad>=.6?' genom stan':R.natur>=.6?' i naturen':'');
- const P=passerar(R),bort=P.reduce((m,x)=>!m||x.bort>m.bort?x:m,null),hem=bort&&P.filter(x=>x.k>bort.k+.8&&x.k<R.km-.4&&x.bort>.35&&x.n!==bort.n).sort((x,y)=>x.b-y.b)[0];
- if(bort&&bort.bort>.6)a+=', ut mot '+bort.n+(hem?' och hem '+(hem.b<.22?'genom ':'förbi ')+hem.n:' och tillbaka');
+ // Vändpunkten är den plats, ö eller slinga som ligger närmast rundans bortersta punkt
+ const st=R.line[0],F=R.line.reduce((m,p)=>dist(p,st)>dist(m,st)?p:m,st),FD=dist(F,st),kand=[];for(const [n,[p]] of OD)if(!/^(Kalmar|Stockholm)$/.test(n)&&dist(p,F)<.9)kand.push([dist(p,F),n]);for(const l of leder)if(l.n&&l.km&&l.km<15){let m=9;for(const g of l.g)for(const p of g)m=Math.min(m,dist(p,F));if(m<.3)kand.push([m,utanKm(snygg(l.n))])}
+ kand.sort((x,y)=>x[0]-y[0]);const bort=R.slinga&&R.delar?utanKm(R.slinga):kand.length&&FD>.8?kand[0][1]:'',fk=langs(R)[R.line.indexOf(F)],P=passerar(R).filter(x=>x.n!==bort&&x.bort>.35),hem=P.filter(x=>x.k>fk+.3&&x.k<R.km-.4).sort((x,y)=>x.b-y.b)[0];
+ if(bort)a+=', ut mot '+bort+(hem?' och hem '+(hem.b<.22?'genom ':'förbi ')+hem.n:' och tillbaka');else if(P.length)a+=' förbi '+P.sort((x,y)=>x.b-y.b).slice(0,2).sort((x,y)=>x.k-y.k).map(x=>x.n).join(' och ');
  const g=grusdel(R),B=backe(R),s=R.soft;let b='';
  if(s>=.8)b='grus nästan hela vägen';else if(s<=.15)b='asfalt nästan hela vägen';else if(g){const[x,y,z]=g,h=.62,l=.42;b=x>=h&&z<=l?'mest grus först, asfalt på slutet':x<=l&&z>=h?'asfalt först, grus på slutet':y>=h&&x<=l&&z<=l?'gruset ligger i mitten':x>=h&&z>=h&&y<=l?'grus i början och slutet':s>=.55?'mest grus':s<=.4?'mest asfalt':'lika delar grus och asfalt'}
  if(B&&B.upp>=14){const q=B.km<.6?'direkt från start':'efter '+km_(B.km);b=b?b+', och längsta backen kommer '+q:'längsta backen kommer '+q}
