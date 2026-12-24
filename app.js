@@ -1,5 +1,5 @@
 {
-const V='63',$=i=>document.getElementById(i),B=document.body.classList;
+const V='64',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -29,7 +29,9 @@ const S=$('sheet');let step=1,vis=0;
 const seg=x=>{const d=HH()*.16;return(1-1/(x*.55/d+1))*d};
 const luft=()=>parseFloat(getComputedStyle($('body')).paddingBottom)-24>4?20:14;
 const topp_=()=>$('matt').offsetHeight;
-let safe0=0,regnar=false;const stops=()=>{const H=HH();if(regnar){const q=$('peek'),h=q.offsetTop+q.offsetHeight+$('rv').offsetHeight+(parseFloat(getComputedStyle($('body')).paddingBottom)-24)*.6;return[64+luft(),h,H*.9,H*.9]}const rad=$('info').textContent&&$('rad').hidden&&!running&&!valjer?0:0,g0=running?72:64,g=running?70:93+rad-(valjer?12:0),b=$('body'),mid=running||valjer?$(running?'ask':'ny').offsetHeight:$('plan').offsetHeight&&$('cards').offsetHeight,safe=B.contains('full')?safe0:safe0=parseFloat(getComputedStyle(b).paddingBottom)-24,kn=running||!valjer&&!$('go').hidden?74:0;const m1=Math.min(H*.72,g+8+mid+kn+safe*.6),mk=$('fakta').querySelector('.mark');return[g0+luft(),m1,running||valjer||$('kurv').hidden||!mk?H*.9:Math.min(H*.72,m1+149+mk.offsetHeight-6),H*.9]};
+let safe0=0,regnar=false,menH=0;const stops=()=>{const H=HH();if(regnar){const q=$('peek'),h=q.offsetTop+q.offsetHeight+$('rv').offsetHeight+(parseFloat(getComputedStyle($('body')).paddingBottom)-24)*.6;return[64+luft(),h,H*.9,H*.9]}const b=$('body'),safe=B.contains('full')?safe0:safe0=parseFloat(getComputedStyle(b).paddingBottom)-24;
+ if(running||valjer){const m=Math.min(H*.72,(running?70+74:81)+8+$(running?'ask':'ny').offsetHeight+safe*.6);return[(running?72:64)+luft(),m,H*.9,H*.9]}
+ const led=B.contains('led'),m=Math.min(H*.72,20+($('cards').hidden?0:128)+(led?44:28)+(led?0:menH)+28+($('go').hidden?12:66)+safe*.6);return[64+luft(),m,$('kurv').hidden||!$('fakta').firstChild?H*.9:Math.min(H*.76,m+162),H*.9]};
 const put=(v,snap)=>{vis=v;S.classList.toggle('snap',!!snap);B.toggle('snapv',!!snap);{const p=Math.max(0,Math.min(1,(v-stops()[0])/90)),g=14*(1-p);S.style.setProperty('--rad','0px');S.style.setProperty('--p',running?1:p);{const a=stops(),k=(x,y)=>Math.max(0,Math.min(1,(v-x)/Math.max(1,y-x)));S.style.setProperty('--q',k(a[0],a[1]).toFixed(3));document.documentElement.style.setProperty('--k',Math.max(0,(k(a[0],a[1])-.35)/.65).toFixed(3));S.style.setProperty('--r',(running?k(a[0],a[1]):k(a[1],a[2])).toFixed(3));S.style.setProperty('--s',(running?1:a[3]-a[2]<8?k(a[1],a[3]):k(a[2],a[3])).toFixed(3))}S.classList.toggle('vid',p>.35||running);S.style.left=S.style.right=g+'px';S.style.height=(p<1?v-luft()*(1-p):HH()*.9+2)+'px';S.style.borderRadius=p<1?(running?'36px':'32px'):'32px 32px 0 0'}S.style.transform=`translateY(${HH()-v}px)`;$('body').style.opacity=step===0||snap===undefined?Math.max(0,Math.min(1,(v-stops()[0])/110)):1;$('rest').style.opacity=Math.max(0,Math.min(1,(v-stops()[1])/70));document.documentElement.style.setProperty('--v',Math.min(v,HH()*.68)+'px')};
 // Allt i panelen fylls i förväg, så att inget dyker upp medan man drar
 $('body').addEventListener('scroll',()=>$('body').classList.toggle('rullad',$('body').scrollTop>2),{passive:true});
@@ -169,7 +171,7 @@ setInterval(()=>{if(!document.hidden&&start&&!running)radar(start)},6e4);
 // Regn de närmaste två timmarna: hur mycket, och när
 function regn(){const g=VD&&VD.prog,r=RD&&RD.r||g&&g.r;if(!r||!r.length)return null;const nu=Date.now(),st=r.length>1?r[1][0]-r[0][0]:3e5,A=r.filter(x=>x[0]>nu-st&&x[0]<nu+72e5);if(!A.length)return null;const vat=A.map(x=>x[1]>=.1),i=vat.indexOf(true),mm=A.reduce((a,x)=>a+x[1]*st/36e5,0),kl=t=>new Date(t).toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'});let slut=i;if(i>=0)while(slut<A.length&&(vat[slut]||vat[slut+1]||vat[slut+2]))slut++;return{A,mm,i,nar:i<0?'Inom 2 h':i>0?'Från '+kl(A[i][0]):slut<A.length?'Till '+kl(A[slut][0]):'Minst 2 h'}}
 async function vader(p){if(!p)return;radar(p).then(hamtaRegn);const k=p[1].toFixed(1)+','+p[0].toFixed(1);if(VD&&k===VP&&Date.now()-VT<18e5)return;try{const c=new AbortController();setTimeout(()=>c.abort(),6000);const [la,lo]=k.split(','),j=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=wind_speed_10m,wind_direction_10m,temperature_2m,apparent_temperature&minutely_15=precipitation&forecast_minutely_15=9&daily=sunrise,sunset&forecast_days=2&timezone=auto&timeformat=unixtime&wind_speed_unit=ms`,{signal:c.signal})).json();VD={v:j.current.wind_speed_10m,fran:j.current.wind_direction_10m,upp:j.daily.sunrise.map(x=>x*1e3),ner:j.daily.sunset.map(x=>x*1e3)};if(j.minutely_15)VD.prog={temp:j.current.temperature_2m,kanns:j.current.apparent_temperature,r:j.minutely_15.time.map((t,i)=>[t*1e3,(j.minutely_15.precipitation[i]||0)*4])};VT=Date.now();VP=k;fyll()}catch{if(k!==VP)VD=null}}
-const natt=t=>!!VD&&!VD.upp.some((u,i)=>t>=u&&t<=VD.ner[i]),morkt=R=>natt(Date.now())||natt(Date.now()+R.km*36e4);
+const natt=t=>!!VD&&!VD.upp.some((u,i)=>t>=u&&t<=VD.ner[i]),morkt=R=>natt(Date.now())||natt(Date.now()+R.km*3e5);
 // 1 = motvind ut och medvind hem, -1 = tvärtom
 const medvind=R=>{const c=langs(R),T=c[c.length-1];let a=0;for(let i=1;i<c.length;i++){const p=R.line[i-1],q=R.line[i],h=Math.atan2((q[0]-p[0])*Math.cos(p[1]*Math.PI/180),q[1]-p[1]);a+=(c[i]-c[i-1])*Math.cos(h-VD.fran*Math.PI/180)*(c[i]<T/2?1:-1)}return a/T};
 const VAL={vatten:['water','mest vatten'],tyst:['quiet','lugnast'],upplyst:['lit','mest upplyst'],land:['natur','mest natur'],skog:['skog','mest skog'],led:['led','mest led'],grus:['soft','mest grus'],asfalt:['hart','mest asfalt'],backigt:['kup','mest backar']};
@@ -259,7 +261,7 @@ function framme(){const R=routes[cur];if(!R||!running)return;if(me&&!stoppad){co
 // Uppdraget läge när du springer: var du är på rundan och vad som är kvar
 let statK='';
 function statistik(){const R=routes[cur],A=$('ask');if(!R||!running)return;const K=[gjort.toFixed(2),Date.now()/15000|0,!!R.h,!!R.ytor,platser.length,stoppad].join();if(K===statK&&A.firstChild)return;statK=K;A.textContent='';
- const T=R.km,f=Math.min(1,gjort/T),kvar=Math.max(0,T-gjort),fart=gjort>.3?sek()/gjort:logg.length?logg.slice(0,5).reduce((a,x)=>a+x.s,0)/logg.slice(0,5).reduce((a,x)=>a+x.km,0):0,framfor=k=>langsMed(R,k).find(x=>x>gjort+.03);
+ const T=R.km,f=Math.min(1,gjort/T),kvar=Math.max(0,T-gjort),fart=takt(),framfor=k=>langsMed(R,k).find(x=>x>gjort+.03);
  const V=el('lvy');let h='';
  if(R.h){const L_=linje(R),{p,n}=L_,H=64,y=z=>L_.y(z)*H/100,i=f*n,a=Math.floor(i),z=p[a]+((p[a+1]??p[a])-p[a])*(i-a);
   h+=L_.sta(f)+`<i class="har" style="left:${f*100}%;top:${y(z)+14}px"></i>`;
@@ -324,18 +326,17 @@ function namnge(){if(!ready||!routes.length)return;for(const f of map.querySourc
  if(nytt){if(kortN)cards();rad();fyll();keep()}}
 map.on('idle',()=>{if(routes.some(R=>!R.delar&&!R.namn))namnge()});
 let faktaN='';
-function fakta(){const R=routes[cur],M=$('fakta');kurv();if(!R){M.textContent=faktaN='';return}const F=document.createElement('div');let g=null;const rut=()=>{g=el('rut')},slut=()=>{if(g.childNodes.length)F.append(g)},cell=(t,v,a)=>{const c=el('cell'),s=document.createElement('span'),b=document.createElement('b');s.textContent=t;tal(b,v);c.append(s,b);if(a!==undefined){const u=document.createElement('u'),i=document.createElement('i');i.style.width=Math.round(a*100)+'%';u.append(i);c.append(u)}g.append(c)},P=(t,v)=>v===undefined||cell(t,Math.round(v*100)+' %',v);
- if(R.soft!==undefined){const p=R.soft,m=el('mark'),L=document.createElement('div'),b=document.createElement('div'),u=el('delad');for(const [t,v] of [['Grus och stig',p],['Asfalt',1-p]]){const x=document.createElement('span'),y=document.createElement('b'),i=document.createElement('i');x.textContent=t;tal(y,num(v*R.km));L.append(x);b.append(y);i.style.flexGrow=v;i.hidden=v<.005;i.className=t==='Asfalt'?'':'mest';u.append(i)}m.append(L,b,u);F.append(m)}
- rut();if(R.delar&&R.delar[0]+R.delar[2]>=.15){cell(utanKm(R.slinga),(R.varv>1?R.varv+' × ':'')+num(R.delar[1]));cell('Dit och hem',ett(R.delar[0])+' + '+ett(R.delar[2])+' km')}
- slut();
- rut();g.classList.add('tre');P('Natur',R.natur);P('Vid vatten',R.water);
- P('Bebyggelse',R.stad);slut();
+function fakta(){const R=routes[cur],M=$('fakta');kurv();if(!R){M.textContent=faktaN='';visaMening(null);return}const F=document.createElement('div');let g=null;const rut=()=>{g=el('rut')},slut=()=>{if(g.childNodes.length)F.append(g)},cell=(t,v,a)=>{const c=el('cell'),s=document.createElement('span'),b=document.createElement('b');s.textContent=t;tal(b,v);c.append(s,b);if(a!==undefined){const u=document.createElement('u'),i=document.createElement('i');i.style.width=Math.round(a*100)+'%';u.append(i);c.append(u)}g.append(c)},P=(t,v)=>v===undefined||cell(t,Math.round(v*100)+' %',v);
  rut();g.classList.add('tre');const sub=t=>{const e=document.createElement('em');e.textContent=t;g.lastChild.append(e)},nu=Date.now(),sol=VD&&VD.ner.find(x=>x>nu&&x<nu+108e5),T=RD||VD&&VD.prog,W=regn();
  if(T&&T.temp!==undefined){const h=x=>String(Math.round(x)||0).replace('-','−');cell('Temperatur',h(T.temp)+' °C');sub(sol&&!natt(nu)?'Solen ner '+new Date(sol).toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'}):'Känns som '+h(T.kanns)+'°')}
  const smhi=regnNu();if(smhi>7&&(!W||W.mm<.1)){const s=T&&T.temp<=.5;cell(s?'Snö':'Regn',s?'Lätt':smhi<11?'Duggar':'Lätt');sub('Just nu')}else if(W){cell(T&&T.temp<=.5?'Snö':'Regn',(W.mm<.05?'0':W.mm<.1?'0,1':W.mm.toFixed(1).replace('.',','))+' mm');sub(W.nar)}
  if(VD){const a=medvind(R);cell(VD.v<2?'Vind':a>.2?'Medvind hem':a<-.2?'Motvind hem':'Växlande vind',Math.round(VD.v)+' m/s');sub(VD.v<1.5?'Lugnt':VD.v<3.4?'Svag':VD.v<8?'Måttlig':VD.v<13.9?'Frisk':VD.v<24.5?'Hård':'Storm')}
  slut();
  if(W&&W.i>=0){const t=el('regn'),m=Math.max(2,...W.A.map(x=>x[1]));t.innerHTML=`<div>${W.A.map(x=>`<i style="height:${x[1]<.05?0:Math.max(8,x[1]/m*100)}%"></i>`).join('')}</div><p><span>Nu</span><span>1 h</span><span>2 h</span></p>`;t.setAttribute('role','img');t.setAttribute('aria-label',`Regn ${W.nar}`);F.append(t)}
+ rut();g.classList.add('tre');P('Natur',R.natur);P('Vid vatten',R.water);P('Bebyggelse',R.stad);slut();
+ rut();if(R.delar&&R.delar[0]+R.delar[2]>=.15){cell(utanKm(R.slinga),(R.varv>1?R.varv+' × ':'')+num(R.delar[1]));cell('Dit och hem',ett(R.delar[0])+' + '+ett(R.delar[2])+' km')}
+ slut();
+ visaMening(R);
  [...F.children].forEach((x,i)=>x.style.setProperty('--i',i));if(F.innerHTML===faktaN)return;const forst=!faktaN;faktaN=F.innerHTML;M.replaceChildren(...F.childNodes);if(!forst&&step>1)rors(M,[{opacity:.35},{opacity:1}],{duration:320})}
 // Siffran stor, enheten mindre
 function tal(b,v){const m=/^(.*\d)\s?(km|m\/s|mm|m|%|°C)$/.exec(v);b.textContent=m?m[1]:v;if(m){const u=document.createElement('small');u.textContent=' '+m[2];b.append(u)}}
@@ -491,7 +492,7 @@ map.on('idle',namnen);
 // Tiden ställs in med samma linjal som sträckan
 const duM=new maplibregl.Marker({subpixelPositioning:true,element:el('me')});duM.getElement().style.zIndex=4;let duPa=false,rT0=0,rTempo=330,rSteg=0;
 const kls=t=>new Date(t).toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'});
-function linjalen(){const R=routes[cur],K=$('rskala'),nu=Date.now();rTempo=running&&gjort>.3?sek()/gjort:logg.length?logg.slice(0,5).reduce((a,x)=>a+x.s,0)/logg.slice(0,5).reduce((a,x)=>a+x.km,0):330;if(!(rTempo>150&&rTempo<1200))rTempo=330;rT0=Math.floor(nu/FEM)*FEM;const kvar=R?Math.max(0,R.km-(running?gjort:0))*rTempo*1e3:36e5;rSteg=Math.max(6,Math.min(24,Math.ceil((nu-rT0+kvar)/FEM)));K.textContent='';for(let i=0;i<=rSteg;i++){const t=rT0+i*FEM,e=document.createElement('i'),k=new Date(t).getMinutes()%15===0;e.className=k&&i||!i?'fem':'';if(!i)e.dataset.t='Nu';else if(k&&i>1)e.dataset.t=kls(t);K.append(e)}$('rlin').setAttribute('aria-valuemax',rSteg)}
+function linjalen(){const R=routes[cur],K=$('rskala'),nu=Date.now();rTempo=takt();rT0=Math.floor(nu/FEM)*FEM;const kvar=R?Math.max(0,R.km-(running?gjort:0))*rTempo*1e3:36e5;rSteg=Math.max(6,Math.min(24,Math.ceil((nu-rT0+kvar)/FEM)));K.textContent='';for(let i=0;i<=rSteg;i++){const t=rT0+i*FEM,e=document.createElement('i'),k=new Date(t).getMinutes()%15===0;e.className=k&&i||!i?'fem':'';if(!i)e.dataset.t='Nu';else if(k&&i>1)e.dataset.t=kls(t);K.append(e)}$('rlin').setAttribute('aria-valuemax',rSteg)}
 function visaTid(){const L=$('rlin'),x=L.scrollLeft,nu=Date.now(),R=routes[cur],K=$('rskala').children,i=Math.round(x/RSTEG);rTid=Math.max(nu,rT0+x/RSTEG*FEM);for(let k=0;k<K.length;k++){K[k].classList.toggle('und',k===i&&Math.abs(x-i*RSTEG)<5);K[k].classList.toggle('nu',k===i)}
  $('rkl').textContent=kls(rTid);L.setAttribute('aria-valuenow',i);L.setAttribute('aria-valuetext',kls(rTid));let p=start||me||map.getCenter().toArray(),txt='';
  if(R){const c=langs(R),T=c[c.length-1],k=Math.min(T,(running?gjort:0)+(rTid-nu)/1e3/rTempo);let j=c.findIndex(v=>v>=k);if(j<0)j=c.length-1;const f=j?(k-c[j-1])/((c[j]-c[j-1])||1):0,a=R.line[Math.max(0,j-1)],b=R.line[j];p=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];txt=k>=T-.02?'I mål':k<.05?'Vid start':'Du är vid '+num(k);duM.setLngLat(p);if(!duPa){duM.addTo(map);duPa=true}duM.getElement().style.opacity=rTid-nu<6e4?0:''}
@@ -509,4 +510,17 @@ window._regn={RG,rita:n=>{const t=performance.now();for(let i=0;i<n;i++){rTid+=6
 // Ny version hämtas både vid start och när man kommer tillbaka till appen, men aldrig mitt i en runda
 let versT=0;function nyast(){if(running||editing||Date.now()-versT<2e4)return;versT=Date.now();fetch('v.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{v=v.trim();if(+v>+V&&!running&&!editing&&!new URLSearchParams(location.search).get('v')?.startsWith(v+'.'))location.replace('?v='+v+'.'+Date.now())}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)nyast()});addEventListener('pageshow',nyast);
+// En mening om rundan: terräng, underlag och omgivning, sedan det i vädret som märks. Det vanliga nämns inte.
+// Jonathan springer 5 minuter per kilometer. Under rundan gäller den verkliga farten.
+const takt=()=>{const t=running&&gjort>.3?sek()/gjort:300;return t>150&&t<1200?t:300};
+function vatt(R){const nu=Date.now(),n=Math.max(1,Math.ceil(R.km*takt()/300)),c=langs(R),T=c[c.length-1],met=RD&&RD.r||VD&&VD.prog&&VD.prog.r,o=[];for(let i=0;i<=n;i++){const t=nu+i*FEM,k=c.findIndex(v=>v>=T*i/n-1e-6),p=R.line[k<0?c.length-1:k];let mm=0;if(RG.bild&&nu-RG.t<18e5){const q=radarPx(p[0],p[1]),v=styrka(q[0],q[1],(t-RG.t)/FEM);if(v>7)mm=Math.max(.06,(10**(v/10)/200)**(1/1.5))}if(met)for(const x of met)if(Math.abs(x[0]-t)<=(met===(RD&&RD.r)?15e4:45e4)&&x[1]>=.1)mm=Math.max(mm,x[1]);o.push(mm)}return o}
+function mening(R,V_){const a=[],b=[],kn=R.h&&R.h.upp/R.km,s=R.soft;
+ if(R.h)a.push(kn<3.5?'platt':kn<9?'böljande':kn<16?'kuperat':'backigt');if(s>=.65)a.push(R.h?'på grus':'mest grus');else if(s<=.25)a.push(R.h?'på asfalt':'mest asfalt');
+ if(R.water>=.45)a.push('längs vattnet');else if(R.skog>=.4)a.push('genom skog');else if(R.stad>=.6)a.push('genom stan');else if(R.natur>=.6)a.push('i naturen');
+ const T=RD||VD&&VD.prog,sno=T&&T.temp<=.5,w=V_||vatt(R),n=w.length-1,vat=w.map(x=>x>.05),i=vat.indexOf(true);
+ if(i>=0){const m=Math.max(...w),ord=sno?(m<.5?'lätt snöfall':'snö'):m<.2?'duggregn':m<.7?'lätt regn':m<4?'regn':'kraftigt regn',k=vat.filter(Boolean).length/(n+1),sist=vat.lastIndexOf(true);b.push(k>=.75?ord+' hela vägen':i===0?ord+' i början':i/n>=.8?ord+' på slutet':ord+' efter '+Math.max(1,Math.round(R.km*i/n))+'\u00a0km')}
+ if(VD){const nu=Date.now(),d0=natt(nu),d1=natt(nu+R.km*takt()*1e3);if(d0||d1)b.push(R.lit>=.7?'upplyst i mörkret':d0&&d1?'mörkt hela vägen':d1?'mörkt på slutet':'mörkt i början');if(VD.v>=3.4){const m=medvind(R);b.push(VD.v>=9?'blåsigt':m>.2?'medvind hem':m<-.2?'motvind hem':'');if(!b[b.length-1])b.pop()}}
+ const S=x=>x?x[0].toUpperCase()+x.slice(1)+'.':'';return[S(a.join(' ')),S(b.slice(0,2).join(' och ').replace(/ (hela vägen|på slutet|i början)( och .* \1)$/,'$2'))].filter(Boolean).join(' ')}
+let menT='';function visaMening(R){let t='';if(R)try{t=mening(R)}catch(e){console.log('mening',''+e)}if(t===menT&&(menH||!t))return;const forst=!menT;menT=t;const p=$('men').firstChild;p.textContent=t;menH=t?p.offsetHeight:0;S.style.setProperty('--mh',menH+'px');if(!forst&&t)rors(p,[{opacity:.2},{opacity:1}],{duration:380});if(!running&&!valjer&&!regnar&&!S.dataset.haller&&step&&step<3)put(stops()[step],true)}
+Object.assign(window._regn,{mening:(o,v)=>mening({...routes[cur],...o},v)});
 }
