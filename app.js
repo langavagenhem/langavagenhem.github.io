@@ -1,5 +1,5 @@
 {
-const V='53',$=i=>document.getElementById(i),B=document.body.classList;
+const V='54',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -274,10 +274,7 @@ function visaHojd(){const R=routes[cur],b=$('hp');b.hidden=!(R&&R.h);if(b.hidden
 let kurvN='';
 // Axeln börjar vid havet när det går och är minst 40 meter hög, så att platt ser platt ut
 function linje(R){const p=R.h.p,n=p.length-1,mn=Math.min(...p),mx=Math.max(...p),lo=mn<25?0:Math.floor(mn/20)*20,st=mx-lo<=50?20:mx-lo<=110?40:100,hi=Math.max(lo+40,lo+Math.ceil((mx-lo+2)/st)*st),y=z=>100-(z-lo)/(hi-lo)*100,N=[];for(let z=lo;z<=hi;z+=st)N.push(z);const P=p.map((z,i)=>[i/n*300,y(z)]),s=a=>a.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L'),d='M'+s(P);
- // Bitar kortare än två procent av rundan slås ihop med grannen, så att linjen går att läsa
- const Y=[];for(const [l,m] of R.ytor||[[R.km,0]]){const q=Y[Y.length-1];if(q&&(q[1]===m||l<R.km*.02))q[0]+=l;else Y.push([l,m])}
- const T=Y.reduce((a,x)=>a+x[0],0)||1,at=x=>{const i=Math.max(0,Math.min(n,x*n)),a=Math.floor(i),b=Math.min(n,a+1);return[i/n*300,P[a][1]+(P[b][1]-P[a][1])*(i-a)]};let f=0,drag='';
- for(const [l,m] of Y){const a=f/T,b=(f+l)/T;f+=l;drag+=`<path class="${m?'gr':'as'}" d="M${s([at(a),...P.filter(q=>q[0]/300>a+.0005&&q[0]/300<b-.0005),at(b)])}"/>`}
+ const at=x=>{const i=Math.max(0,Math.min(n,x*n)),a=Math.floor(i),b=Math.min(n,a+1);return[i/n*300,P[a][1]+(P[b][1]-P[a][1])*(i-a)]},drag=`<path class="as" d="${d}"/>`;
  return{p,n,y,d,N,drag,vid:k=>at(Math.min(1,k/R.km))[1]}}
 function kurv(){const R=routes[cur],K=$('kurv');K.hidden=!R||!R.ytor&&!R.h;if(K.hidden){kurvN='';return}const nyk=[R.km.toFixed(3),R.line[1],R.line.length,!!R.h,R.h&&R.h.upp,platser.length,R.ytor&&R.ytor[0]].join();if(nyk===kurvN||$('kg').dataset.pa)return;const forst=!kurvN;kurvN=nyk;
  const G=$('kg'),kmst=R.km<=6?1:R.km<=14?2:4;let h='';
@@ -301,10 +298,10 @@ function namnge(){if(!ready||!routes.length)return;for(const f of map.querySourc
 map.on('idle',()=>{if(routes.some(R=>!R.delar&&!R.namn))namnge()});
 let faktaN='';
 function fakta(){const R=routes[cur],M=$('fakta');kurv();if(!R){M.textContent=faktaN='';return}const F=document.createElement('div');let g=null;const rut=()=>{g=el('rut')},slut=()=>{if(g.childNodes.length)F.append(g)},cell=(t,v,a)=>{const c=el('cell'),s=document.createElement('span'),b=document.createElement('b');s.textContent=t;tal(b,v);c.append(s,b);if(a!==undefined){const u=document.createElement('u'),i=document.createElement('i');i.style.width=Math.round(a*100)+'%';u.append(i);c.append(u)}g.append(c)},P=(t,v)=>v===undefined||cell(t,Math.round(v*100)+' %',v);
+ if(R.soft!==undefined){const p=R.soft,m=el('mark'),L=document.createElement('div'),b=document.createElement('div'),u=el('delad');for(const [t,v] of [['Grus och stig',p],['Asfalt',1-p]]){const x=document.createElement('span'),y=document.createElement('b'),i=document.createElement('i');x.textContent=t;tal(y,num(v*R.km));L.append(x);b.append(y);i.style.flexGrow=v;i.hidden=v<.005;i.className=t==='Asfalt'?'':'mest';u.append(i)}m.append(L,b,u);F.append(m)}
  rut();if(R.delar&&R.delar[0]+R.delar[2]>=.15){cell(utanKm(R.slinga),(R.varv>1?R.varv+' × ':'')+num(R.delar[1]));cell('Dit och hem',ett(R.delar[0])+' + '+ett(R.delar[2])+' km')}
  slut();
- rut();if(R.soft!==undefined){const u=(t,v,c)=>{cell(t,num(v*R.km),v);g.lastChild.lastChild.className=c};u('Grus och stig',R.soft,'pg');u('Asfalt',1-R.soft,'pa')}
- P('Natur',R.natur);P('Vid vatten',R.water);
+ rut(); P('Natur',R.natur);P('Vid vatten',R.water);
  // Alltid fyra: vind sist, och när solen går ner inom tre timmar visas det i stället för bebyggelse
  const nu=Date.now(),sol=VD&&VD.ner.find(x=>x>nu&&x<nu+108e5);if(sol&&!natt(nu))cell('Solen går ner',new Date(sol).toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'}));else P('Bebyggelse',R.stad);
  if(VD){const a=medvind(R),e=document.createElement('em');cell(VD.v<2?'Vind':a>.2?'Medvind hem':a<-.2?'Motvind hem':'Växlande vind',Math.round(VD.v)+' m/s');e.textContent=VD.v<1.5?'Lugnt':VD.v<3.4?'Svag':VD.v<8?'Måttlig':VD.v<13.9?'Frisk':VD.v<24.5?'Hård':'Storm';g.lastChild.lastChild.append(e)}slut();
