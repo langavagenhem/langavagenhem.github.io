@@ -1,5 +1,5 @@
 {
-const V='54',$=i=>document.getElementById(i),B=document.body.classList;
+const V='55',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -29,7 +29,7 @@ const S=$('sheet');let step=1,vis=0;
 const seg=x=>{const d=HH()*.16;return(1-1/(x*.55/d+1))*d};
 const luft=()=>parseFloat(getComputedStyle($('body')).paddingBottom)-24>4?20:14;
 const topp_=()=>$('matt').offsetHeight;
-const stops=()=>{const H=HH(),rad=$('info').textContent&&$('rad').hidden&&!running&&!valjer?0:0,g0=running?72:64,g=running?70:93+rad-(valjer?12:0),b=$('body'),mid=running||valjer?$(running?'ask':'ny').offsetHeight:$('plan').offsetHeight&&$('cards').offsetHeight+($('kurv').hidden?0:58),safe=parseFloat(getComputedStyle(b).paddingBottom)-24;return[g0+luft(),Math.min(H*.72,g+8+mid+safe*.6),H*.9]};
+const stops=()=>{const H=HH(),rad=$('info').textContent&&$('rad').hidden&&!running&&!valjer?0:0,g0=running?72:64,g=running?70:93+rad-(valjer?12:0),b=$('body'),mid=running||valjer?$(running?'ask':'ny').offsetHeight:$('plan').offsetHeight&&$('cards').offsetHeight,safe=parseFloat(getComputedStyle(b).paddingBottom)-24;return[g0+luft(),Math.min(H*.72,g+8+mid+safe*.6),H*.9]};
 const put=(v,snap)=>{vis=v;S.classList.toggle('snap',!!snap);B.toggle('snapv',!!snap);{const p=Math.max(0,Math.min(1,(v-stops()[0])/90)),g=14*(1-p);S.style.setProperty('--rad','0px');S.style.setProperty('--p',running?1:p);{const a=stops(),k=(x,y)=>Math.max(0,Math.min(1,(v-x)/Math.max(1,y-x)));S.style.setProperty('--q',k(a[0],a[1]).toFixed(3));S.style.setProperty('--r',(running?k(a[0],a[1]):k(a[1],a[2])).toFixed(3))}S.classList.toggle('vid',p>.35||running);S.style.left=S.style.right=g+'px';S.style.height=(p<1?v-luft()*(1-p):HH()*.9+2)+'px';S.style.borderRadius=p<1?(running?'36px':'32px'):'32px 32px 0 0'}S.style.transform=`translateY(${HH()-v}px)`;$('body').style.opacity=step===0||snap===undefined?Math.max(0,Math.min(1,(v-stops()[0])/110)):1;$('rest').style.opacity=Math.max(0,Math.min(1,(v-stops()[1])/70));document.documentElement.style.setProperty('--v',Math.min(v,HH()*.68)+'px')};
 // Allt i panelen fylls i förväg, så att inget dyker upp medan man drar
 $('body').addEventListener('scroll',()=>$('body').classList.toggle('rullad',$('body').scrollTop>2),{passive:true});

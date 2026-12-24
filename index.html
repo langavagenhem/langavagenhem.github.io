@@ -88,7 +88,7 @@ body.running #tips,body.editing #tips,body:not(.editing) #flip,body:not(.editing
 body:not(.running) #peek .t{display:flex;align-items:flex-end;gap:16px;height:28px}.full #peek .t,.full #rad{gap:13px}.acts{margin:0 -3px 0 -8px!important}.full #peek{gap:3px}.valjer #peek .t{justify-content:center}#len.tal b{font:700 26px/1 -apple-system,Inter,system-ui,sans-serif}#len.tal{font:600 17px/1 -apple-system,Inter,system-ui,sans-serif}.valjer #len.tal b{font-size:44px}.valjer #len.tal{font-size:26px}#info{align-self:center}
 /* Minsta läget: allt på en rad */
 #peek .t{position:relative}#sheet:not(.vid) #rad{display:none}#rad{animation:in .3s}#namn{position:absolute;right:4px;top:50%;height:24px;margin-top:-12px;line-height:24px;max-width:calc(100% - 112px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;animation:in .3s}#sheet.vid #namn,.running #namn,.valjer #namn,#namn:empty{display:none}
-#kurv{padding:calc(16px + 8px*var(--r,0)) calc(38px*var(--r,0)) 0 0}#sheet.snap #kurv{transition:padding .5s var(--m)}#kg{position:relative;height:calc(38px + 82px*var(--r,0));touch-action:none}#kg svg{display:block;width:100%;height:100%;overflow:visible}#kg path,.lvy path{vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}#kg .as,#kg .gr{fill:none;stroke:var(--ink);stroke-width:2}
+#kurv{padding:calc(24px*var(--r,0)) 38px 0 0;opacity:var(--r,0)}#sheet.snap #kurv{transition:padding .5s var(--m),opacity .4s var(--m)}#rad b+b{opacity:var(--r,0)}#sheet.snap #rad b+b{transition:opacity .4s var(--m)}#kg{position:relative;height:calc(120px*var(--r,0));touch-action:none}#kg svg{display:block;width:100%;height:100%;overflow:visible}#kg path,.lvy path{vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}#kg .as,#kg .gr{fill:none;stroke:var(--ink);stroke-width:2}
 #ks{height:calc(22px*var(--r,0));opacity:var(--r,0);position:relative}#ks span{position:absolute;top:9px;padding-left:5px;font:var(--t6);color:var(--dim);white-space:nowrap}
 .rutn{position:absolute;inset:0;opacity:var(--r,0)}.rutn i{position:absolute;left:0;right:0;height:1px;margin-top:-.5px;background:rgba(20,20,19,.09)}.rutn span{position:absolute;left:calc(100% + 9px);top:0;transform:translateY(-50%);font:var(--t6);color:var(--dim);font-style:normal;white-space:nowrap}.rutn u{position:absolute;top:0;bottom:-22px;border-left:1px dashed rgba(20,20,19,.16)}#sheet.snap .rutn{transition:opacity .5s var(--m)}
 #sheet.snap #kg,#sheet.snap #ks,#sheet.snap #kg .mm{transition:height .5s var(--m),margin .5s var(--m),opacity .5s var(--m)}
@@ -116,5 +116,5 @@ body:not(.running) #peek .t{display:flex;align-items:flex-end;gap:16px;height:28
 </div></div>
 <script src="lib/maplibre-gl.js?v=4.7.1"></script>
 <script src="lib/maplibre-contour.js?v=0.1.0"></script>
-<script src="style.js?v=54"></script>
-<script src="app.js?v=54"></script></body></html>
+<script src="style.js?v=55"></script>
+<script src="app.js?v=55"></script></body></html>
