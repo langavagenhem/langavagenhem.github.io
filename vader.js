@@ -1,5 +1,5 @@
 // Läser SMHI:s prognosfält utanför huvudtråden: regnet i hela Norden för en timme, en punkt var 2,5 km.
-const PAR = 'precipitation_amount_mean_deterministic', NX = 949, NY = 1069;
+const PAR = 'precipitation_amount_mean', NX = 949, NY = 1069;
 const URL_ = 'https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1/geotype/multipoint/time/';
 const falt = new Map();
 function slata(f, w, h) {
@@ -11,9 +11,7 @@ function slata(f, w, h) {
     }
     [a, b] = [b, a]
   }
-  const o = new Uint8Array(w * h);
-  for (let i = 0; i < o.length; i++) if (a[i] > .012) o[i] = Math.max(0, Math.min(255, Math.round((10 * Math.log10(200 * a[i] ** 1.6) + 10) * 4)));
-  return o
+  return a
 }
 async function hamta(tid, x0, y0, w, h) {
   const c = new AbortController(), k = setTimeout(() => c.abort(), 2e4);
@@ -58,14 +56,21 @@ function hamtaSumma(namn, i, x0, y0, w, h) {
 }
 async function ra(m) {
   const i = m.h_ - m.K.h; if (i < 1 || i > 60) throw 'utanför';
-  const [a, b] = await Promise.all([hamtaSumma(m.K.namn, i - 1, m.x0, m.y0, m.w, m.h), hamtaSumma(m.K.namn, i, m.x0, m.y0, m.w, m.h)]), o = new Uint8Array(a.length);
-  for (let n = 0; n < o.length; n++) { const v = b[n] - a[n]; if (v > .02 && v < 300) o[n] = Math.max(0, Math.min(255, Math.round((10 * Math.log10(200 * v ** 1.6) + 10) * 4))) }
+  const [a, b] = await Promise.all([hamtaSumma(m.K.namn, i - 1, m.x0, m.y0, m.w, m.h), hamtaSumma(m.K.namn, i, m.x0, m.y0, m.w, m.h)]), o = new Float32Array(a.length);
+  for (let n = 0; n < o.length; n++) { const v = b[n] - a[n]; if (v > .02 && v < 300) o[n] = v }
   return o
 }
+// Två prognoser vägs ihop: norska råprognosen ger formen, SMHI:s sammanvägning av många körningar ger hur troligt det är
+const vag = (a, b) => {
+  const q = a && b ? .5 : 1, o = new Uint8Array((a || b).length);
+  for (let i = 0; i < o.length; i++) { const v = ((a ? a[i] : 0) + (b ? b[i] : 0)) * q; if (v > .012) o[i] = Math.max(0, Math.min(255, Math.round((10 * Math.log10(200 * v ** 1.6) + 10) * 4))) }
+  return o
+};
 onmessage = async ({ data: m }) => {
   if (m.t === 'glom') { falt.clear(); summa.clear(); return }
   try {
-    const S = () => hamta(m.tid, m.x0, m.y0, m.w, m.h), d = m.K ? await ra(m).catch(S) : await S(), H = 36e5, V = [];
+    const [A, B] = await Promise.all([m.K ? ra(m).catch(() => null) : null, hamta(m.tid, m.x0, m.y0, m.w, m.h).catch(() => null)]); if (!A && !B) throw 'inget';
+    const d = vag(A, B), H = 36e5, V = [];
     falt.set(m.h_, d); for (const k of [m.h_ - 1, m.h_]) { const a = falt.get(k), b = falt.get(k + 1); if (a && b && a.length === b.length) V.push([k, rorelse(a, b, m.w, m.h)]) }
     postMessage({ n: m.n, h_: m.h_, d, V })
   } catch (e) { postMessage({ n: m.n, h_: m.h_, fel: '' + e }) }
