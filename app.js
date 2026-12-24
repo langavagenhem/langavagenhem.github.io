@@ -1,5 +1,5 @@
 {
-const V='62',$=i=>document.getElementById(i),B=document.body.classList;
+const V='63',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -433,7 +433,7 @@ const visaKarta=()=>B.remove('start');map.once('load',visaKarta);setTimeout(visa
  if(!keys){try{keys=JSON.parse(localStorage.getItem('run.keys'))||[];sel=Object.assign(sel,JSON.parse(localStorage.getItem('run.sel')))}catch{keys=keys||[]}if(keys.length)kv.set('keys',keys)}try{localStorage.removeItem('run.keys');localStorage.removeItem('run.sel')}catch{}
  if(st&&st.sel)sel=Object.assign(sel,st.sel,{streets:'nya',pass:'lugnt'});if(!TYPER.some(t=>t[0]===sel.feel)||st&&+st.v<45)sel.feel='grus';sel.km=Math.max(KMIN,Math.min(KMAX,Math.round(+sel.km||10)));showSel();step=st&&st.running&&Date.now()-st.running<6*36e5?0:1;
  keys=keys||[];gamla();if(st&&st.routes&&st.routes.length){routes=st.routes;cur=Math.min(st.cur||0,routes.length-1);start=st.start;manual=st.manual;if(st.running&&Date.now()-st.running<6*36e5){mode(st.running);gjort=await kv.get('gjort')||0;fixT=Math.max(running,await kv.get('fixT')||0);stoppad=st.stoppad||0;awake()}if(stoppad)pausa(stoppad);if((st.v!==V||Date.now()-(st.at||0)>72e5)&&!running&&start&&routes[cur]&&!routes[cur].ed&&isSaved(routes[cur])<0){reserv=routes;routes=[];ask();to(1)}else{to(running&&!stoppad?0:1);draw(!running);if(running)follow(true);restore()}}else{draw();skelett();letar();to(1);setTimeout(()=>{if(!start&&!busy)say('Hämtar din plats')},4000)}
- if(!running)fetch('v.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{v=v.trim();if(+v>+V&&!running&&!new URLSearchParams(location.search).get('v')?.startsWith(v+'.'))location.replace('?v='+v+'.'+Date.now())}).catch(()=>{});
+ nyast();
  locate();setTimeout(()=>{if(!start){guess=true;from([16.3665,56.664])}},12000);
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
 })();
@@ -506,4 +506,7 @@ function visaRegn(pa,steg){if(pa===regnar)return;if(pa){if(valjer)nyRunda(false)
 $('mo').onclick=()=>visaRegn(!regnar);
 setInterval(()=>{if(regnar&&!document.hidden){hamtaRegn();if($('rlin').scrollLeft<2&&Date.now()-rT0>=FEM){linjalen()}visaTid()}},3e4);
 window._regn={RG,rita:n=>{const t=performance.now();for(let i=0;i<n;i++){rTid+=6e4;ritaRegn()}return(performance.now()-t)/n}};
+// Ny version hämtas både vid start och när man kommer tillbaka till appen, men aldrig mitt i en runda
+let versT=0;function nyast(){if(running||editing||Date.now()-versT<2e4)return;versT=Date.now();fetch('v.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{v=v.trim();if(+v>+V&&!running&&!editing&&!new URLSearchParams(location.search).get('v')?.startsWith(v+'.'))location.replace('?v='+v+'.'+Date.now())}).catch(()=>{})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)nyast()});addEventListener('pageshow',nyast);
 }
