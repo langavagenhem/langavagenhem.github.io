@@ -2,21 +2,34 @@
 const PAR = 'precipitation_amount_mean_deterministic', NX = 949, NY = 1069;
 const URL_ = 'https://opendata-download-metfcst.smhi.se/api/category/snow1g/version/1/geotype/multipoint/time/';
 const falt = new Map();
+function slata(f, w, h) {
+  let a = Float32Array.from(f), b = new Float32Array(a);
+  for (let n = 0; n < 10; n++) {
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x, m = (a[i - 1] + a[i + 1] + a[i - w] + a[i + w]) / 4, l = f[i];
+      b[i] = m < l - .049 ? Math.max(0, l - .049) : m > l + .049 ? l + .049 : m
+    }
+    [a, b] = [b, a]
+  }
+  const o = new Uint8Array(w * h);
+  for (let i = 0; i < o.length; i++) if (a[i] > .012) o[i] = Math.max(0, Math.min(255, Math.round((10 * Math.log10(200 * a[i] ** 1.6) + 10) * 4)));
+  return o
+}
 async function hamta(tid, x0, y0, w, h) {
   const c = new AbortController(), k = setTimeout(() => c.abort(), 2e4);
   let s; try { const r = await fetch(`${URL_}${tid}/parameter/${PAR}/data.json?with-geo=false`, { signal: c.signal }); if (!r.ok) throw r.status; s = await r.text() } finally { clearTimeout(k) }
   const nyckel = `"${PAR}":[`; let p = s.indexOf(nyckel); if (p < 0) throw 'format'; p += nyckel.length;
-  const o = new Uint8Array(w * h); let i = 0;
+  const f = new Float32Array(w * h); let i = 0;
   while (i < NX * NY) {
     // Nästan allt är "0.0," och kan hoppas över direkt
     if (s.charCodeAt(p) === 48 && s.charCodeAt(p + 1) === 46 && s.charCodeAt(p + 2) === 48 && (s.charCodeAt(p + 3) === 44 || s.charCodeAt(p + 3) === 93)) { p += 4; i++; continue }
     let e = p; while (e < s.length && s.charCodeAt(e) !== 44 && s.charCodeAt(e) !== 93) e++;
     const v = +s.slice(p, e), x = i % NX - x0, y = (i / NX | 0) - y0;
-    if (v >= .05 && v < 900 && x >= 0 && y >= 0 && x < w && y < h) o[y * w + x] = Math.max(1, Math.min(250, Math.round(10 * Math.log10(200 * v ** 1.6) * 4)));
+    if (v >= .05 && v < 900 && x >= 0 && y >= 0 && x < w && y < h) f[y * w + x] = v;
     if (e >= s.length || s.charCodeAt(e) === 93) { i++; break } p = e + 1; i++
   }
   if (i !== NX * NY) throw 'längd ' + i;
-  return o
+  return slata(f, w, h)
 }
 // Hur långt molnen flyttar sig på en timme: den förskjutning som får två timmar att likna varandra bäst
 function rorelse(a, b, w, h) {
