@@ -1,0 +1,55 @@
+name: Karta till Run
+on:
+  workflow_dispatch:
+  push:
+    paths: [build.py, .github/workflows/karta.yml]
+# Bygget får bara läsa. Bara det korta steget sist får skriva, och det kör ingen hämtad kod.
+permissions:
+  contents: read
+jobs:
+  bygg:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -q && sudo apt-get install -yq osmium-tool && pip install osmium==4.4.0 numpy==2.5.5 pillow==13.0.0
+      - id: vecka
+        run: echo "v=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+      - id: sverige
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: /tmp/s.pbf
+          key: sverige-${{ steps.vecka.outputs.v }}
+      - if: steps.sverige.outputs.cache-hit != 'true'
+        run: curl -fsSL --retry 12 --retry-delay 15 --retry-all-errors --connect-timeout 20 -o /tmp/s.pbf https://download.geofabrik.de/europe/sweden-latest.osm.pbf
+      - run: |
+          osmium extract --set-bounds -s smart -b 15.9,56.4,16.9,57.1 /tmp/s.pbf -o /tmp/kalmar.osm.pbf
+          osmium extract --set-bounds -s smart -b 17.6,59.1,18.5,59.55 /tmp/s.pbf -o /tmp/stockholm.osm.pbf
+          for r in kalmar stockholm; do osmium tags-filter /tmp/$r.osm.pbf n/place=city,town,village,suburb,hamlet,quarter,neighbourhood -o /tmp/$r.p.osm.pbf && osmium export /tmp/$r.p.osm.pbf -f geojsonseq | python3 -c "
+          import sys,json
+          for l in sys.stdin:
+              d=json.loads(l.strip('\x1e\n ') or '{}')
+              if d.get('geometry',{}).get('type')=='Point' and d['properties'].get('name'): print(*d['geometry']['coordinates'],d['properties']['name'],d['properties'].get('place',''),sep='\t')" > /tmp/$r.osm.pbf.orter; wc -l /tmp/$r.osm.pbf.orter; done
+          rm -rf d && python build.py d /tmp/kalmar.osm.pbf /tmp/stockholm.osm.pbf && du -sh d
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: karta
+          path: d
+          retention-days: 1
+  spara:
+    needs: bygg
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: rm -rf d
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: karta
+          path: d
+      - run: |
+          test -z "$(find d -type f ! -name '*.json')" && test -s d/index.json && test -s d/leder.json && test -s d/platser.json
+          git config user.name karta && git config user.email karta@users.noreply.github.com
+          git add d && git commit -m "Ny kartdata" && git pull --rebase && git push || echo "Inget nytt"
