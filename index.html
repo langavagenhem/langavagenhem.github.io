@@ -115,8 +115,8 @@ body:not(.running):not(.valjer):not(.vader) #peek{min-height:calc(54px - 26px*va
 #fakta{padding-bottom:20px!important}#fakta .rut{margin-top:36px;padding-top:0;border:0;gap:16px 16px}#fakta .regn+.rut{margin-top:32px}#fakta .cell{padding-top:0}#fakta .cell u{margin-bottom:0}#fakta .cell b{margin-top:1px}#fakta .regn{margin-top:16px}
 .vval{display:flex;background:var(--ink);border-radius:24px;box-shadow:0 8px 24px rgba(0,0,0,.25);overflow:hidden}.vval p{margin:0;height:48px;padding:0 18px;color:#c9c6c0;font:400 17px/48px -apple-system,Inter,system-ui,sans-serif}.vval button{white-space:nowrap;height:48px;padding:0 18px;color:#fff;font:600 17px/1 -apple-system,Inter,system-ui,sans-serif}.vval button+button{border-left:1px solid rgba(255,255,255,.22)}
 #rlin.dygn #rskala{padding:0 calc(50vw - 6px)}#rlin.dygn #rskala i{width:12px}#rlin.dygn #rskala i::before{left:5px}#rlin.dygn #rskala .tyst::before{display:none}#rlin.dygn #rskala s{left:2px!important;width:8px!important}#rlin.dygn #rskala i.bast{background-image:radial-gradient(circle at 6px 48px,var(--acc) 0 3.4px,transparent 4px)!important}
-#rskala{position:relative}#rband{position:absolute;left:50vw;top:0;bottom:0;pointer-events:none}#rband span{position:absolute;right:-20px;width:40px;top:55px;text-align:center;font:var(--t6);color:var(--dim)}.blot #rband span{top:83px}#rskala s.ute{background:#b3cdfb}
-#rband u{position:absolute;top:23px;width:2px;height:16px;border-radius:1px;background:var(--ink)}#rband u.h{top:19px;height:24px}.blot #rband u{top:51px}.blot #rband u.h{top:47px}#rskala i.irundan::before{display:none!important}
+#rskala{position:relative}#rband{position:absolute;left:50%;top:4px;pointer-events:none;z-index:2}#rband[hidden]{display:none}#rband span{position:absolute;width:40px;margin-left:-20px;top:55px;text-align:center;font:var(--t6);color:var(--dim)}#rskala i::before{opacity:var(--to,1)}#rskala i::after{opacity:var(--lo,1)}.blot~#rband span{top:83px}#rskala s.ute{background:#b3cdfb}
+#rband u{position:absolute;top:23px;width:2px;height:16px;border-radius:1px;background:var(--ink)}#rband u.h{top:19px;height:24px}.blot~#rband u{top:51px}.blot~#rband u.h{top:47px}
 /* Väderläget: klockan, vad det är för väder, linjalen med regnet som staplar, siffrorna och bästa tiden */
 #rv{display:flex;flex-direction:column;padding-bottom:16px}#rv[hidden]{display:none}#rinfo{display:contents}#rv .rut{padding:0;margin-top:16px;border:0;gap:16px}#rv .cell{padding:0}#rv .cell b{margin-top:1px}
 .running #rv .cell b{color:#fff}.running #rv .cell span{color:#a5a29b}
@@ -143,11 +143,11 @@ body:not(.running) #rv .rut{grid-template-columns:1fr 1fr!important;gap:20px 16p
 <div id="plan"><div id="kurv" hidden><div id="kh"><span>Höjd</span><span></span></div><div id="kg"></div><div id="ks"></div></div></div>
 <div id="ny" hidden><div id="linjal" role="slider" tabindex="0" aria-label="Längd" aria-valuemin="3" aria-valuemax="20"><div id="skala"></div></div><i id="nalen"></i><div id="typer"></div></div>
 <div id="ask" hidden></div>
-<div id="rv" hidden><div id="rlin" role="slider" tabindex="0" aria-label="Tid" aria-valuemin="0"><div id="rskala"></div></div><i id="rnal"></i><div id="rinfo"></div></div>
+<div id="rv" hidden><div id="rlin" role="slider" tabindex="0" aria-label="Tid" aria-valuemin="0"><div id="rskala"></div></div><i id="rnal"></i><div id="rband" hidden></div><div id="rinfo"></div></div>
 <div id="rest"><div id="fakta"></div></div>
 </div></div>
 <div id="kn"><button id="go">Starta</button><button id="ran" hidden>Avsluta</button><button id="stop" hidden>Pausa</button></div>
 <script src="lib/maplibre-gl.js?v=4.7.1"></script>
 <script src="lib/maplibre-contour.js?v=0.1.0"></script>
-<script src="style.js?v=82"></script>
-<script src="app.js?v=82"></script></body></html>
+<script src="style.js?v=83"></script>
+<script src="app.js?v=83"></script></body></html>
