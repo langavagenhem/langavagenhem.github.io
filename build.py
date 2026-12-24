@@ -100,7 +100,7 @@ def slingor(ways):
 def km(p): return sum(math.hypot((a[0] - b[0]) * 111.585 * math.cos(math.radians(a[1])), (a[1] - b[1]) * 111.335) for a, b in zip(p, p[1:]))
 class H(osmium.SimpleHandler):
     def __init__(s, grid, rel):
-        super().__init__(); s.rel = rel; s.led = collections.defaultdict(list); s.g = grid; s.lys = []; s.gen = set(); s.namn = collections.defaultdict(list); s.stat = collections.Counter(); s.gata = collections.Counter(); s.idx = {}; s.water = set(); s.loud = set(); s.ways = []
+        super().__init__(); s.rel = rel; s.led = collections.defaultdict(list); s.g = grid; s.lys = []; s.gen = set(); s.namn = collections.defaultdict(list); s.stat = collections.Counter(); s.gata = collections.Counter(); s.prov = []; s.idx = {}; s.water = set(); s.loud = set(); s.ways = []
     def pts(s, nodes): return [(n.lon, n.lat) for n in nodes if n.location.valid()]
     def way(s, w):
         if w.id in s.rel.of:
@@ -123,6 +123,7 @@ class H(osmium.SimpleHandler):
         m = mjuk(t, h); f = (1 if m else 0) | (2 if t.get("lit") == "yes" else 0) | (4 if walk else 0) | (8 if t.get("footway") == "crossing" or t.get("cycleway") == "crossing" else 0) | (512 if any(s.rel.rel[i][1] != "mtb" for i in s.rel.of.get(w.id, ())) else 0)
         if not m and not sf and h in ("path", "track"): s.stat["rättat till asfalt"] += L
         if m and t.get("name") and h in ("residential", "unclassified", "tertiary", "living_street", "pedestrian"): s.gata[t.get("name") + " (" + sf + ")"] += L
+        if len(pp) > 1: s.prov.append((h, sf, L, t.get('bicycle') == 'designated' or bool(t.get('segregated')), t.get('lit'), t.get('footway'), t.get('tracktype'), t.get('smoothness'), bool(t.get('name')), t.get('maxspeed'), t.get('width'), t.get('service'), pp))
         p = s.pts(w.nodes)
         if len(p) > 1:
             n = t.get("name", ""); i = len(s.ways); s.ways.append((CLS[h], f, p))
@@ -194,6 +195,33 @@ for f in FILES:
         ends = collections.Counter(q for p in ps for q in (p[0], p[-1])); sp = re.search("elljus|eljus|motion|jogging|löpar", n, re.I)
         led.append({"n": n, "t": "motion" if sp else "vandring", "km": round(L, 1), "rund": sum(v % 2 for v in ends.values()) <= 2 and L < 15, "g": [[[round(x, 5), round(y, 5)] for x, y in simp(p)] for p in ps]}); extra |= set(ids); nya.append((n, round(L, 1)))
     print("nya utan led:", nya); print({k: round(v) for k, v in h.stat.most_common(14)}); print("rättat km", round(h.stat["rättat till asfalt"], 1)); print("gator märkta som grus:", ", ".join(f"{k} {v:.1f}" for k, v in h.gata.most_common(150)))
+    import random
+    def om(q):
+        v = h.g.at(*q[len(q)//2]); return ('stad' if v & 4 else 'skog' if v & 2 else 'natur' if v & 1 else 'annat')
+    T = collections.defaultdict(lambda: [0, 0, 0]); FEL = collections.Counter()
+    hard = lambda s_: not SOFT.search(s_)
+    ytor_ = collections.Counter()
+    for a in h.prov:
+        hw, sf, L, des, lit, fw, tt, sm, na, ms, wd, sv, q = a; e = om(q)
+        ytor_[(hw, sf)] += L
+        for k in [(hw, e), (hw, e, 'gc' if des else '-', 'ljus' if lit == 'yes' else 'mork' if lit == 'no' else '?'), (hw, 'fw=' + str(fw)), (hw, 'sv=' + str(sv)) if hw == 'service' else (hw, 'namn' if na else 'utan namn', e)]:
+            T[k][0 if not sf else 1 if hard(sf) else 2] += L
+    print('=== underlag km: okant, hart, mjukt, andel mjukt')
+    for k, v in sorted(T.items(), key=lambda x: str(x[0])):
+        if sum(v) > 4: print('M', '|'.join(map(str, k)), *[round(x, 1) for x in v], round(100 * v[2] / (v[1] + v[2])) if v[1] + v[2] > .5 else '-')
+    print('Y', '; '.join(f'{k[0]} {k[1] or "?"} {v:.0f}' for k, v in ytor_.most_common(70)))
+    # grannar: om en vag utan underlag hanger ihop med vagar som har det
+    nod = collections.defaultdict(list)
+    for i, a in enumerate(h.prov):
+        for q in (a[-1][0], a[-1][-1]): nod[q].append(i)
+    ratt = collections.Counter(); 
+    for i, a in enumerate(h.prov):
+        if not a[1]: continue
+        r = [(h.prov[j][0] == a[0], hard(h.prov[j][1])) for q in (a[-1][0], a[-1][-1]) for j in nod[q] if j != i and h.prov[j][1]]
+        sam = [x[1] for x in r if x[0]]
+        if sam and len(set(sam)) == 1: ratt[(a[0], 'granne', sam[0] == hard(a[1]))] += a[2]
+        elif sam: ratt[(a[0], 'oense', hard(a[1]))] += a[2]
+    print('G', '; '.join(f'{k} {v:.0f}' for k, v in sorted(ratt.items(), key=str) if v > 2))
     h.ways = [(c, fl | (512 if i in extra else 0), p) for i, (c, fl, p) in enumerate(h.ways)]
     def env(lon, lat):
         v = h.g.at(lon, lat)
