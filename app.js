@@ -1,5 +1,5 @@
 {
-const V='55',$=i=>document.getElementById(i),B=document.body.classList;
+const V='56',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -82,7 +82,13 @@ map.on('style.load',()=>{
  map.addSource('ledp',{type:'geojson',data:empty});map.addLayer({id:'ledp',type:'symbol',source:'ledp',minzoom:11,maxzoom:13.6,layout:{'text-field':['get','n'],'text-font':['Noto Sans Bold'],'text-size':13,'text-anchor':'center','text-justify':'center','text-max-width':9,'text-padding':8},paint:{'text-color':col,'text-halo-color':'#fff','text-halo-width':2}});
  map.addLayer({id:'lednamn',type:'symbol',source:'leder',minzoom:13.6,filter:['!=',['get','n'],''],layout:{'symbol-placement':'line','symbol-spacing':260,'text-field':['get','n'],'text-font':['Noto Sans Bold'],'text-size':13,'text-rotation-alignment':'viewport','text-pitch-alignment':'viewport','text-max-width':9},paint:{'text-color':col,'text-halo-color':'#fff','text-halo-width':2}});
  map.addSource('rtg',{type:'geojson',data:empty});map.addLayer({id:'rtg',type:'line',source:'rtg',layout:L,paint:{'line-color':'#ffc2b1','line-width':['interpolate',['linear'],['zoom'],11,5,15,8]}},under);
- map.addLayer({id:'pil',type:'symbol',source:'rt',layout:{'symbol-placement':'line','symbol-spacing':['interpolate',['linear'],['zoom'],11,64,15,44],'icon-size':['interpolate',['linear'],['zoom'],11,.55,13,.7,15,1],'icon-image':'pil','icon-allow-overlap':true,'icon-ignore-placement':true,'icon-rotation-alignment':'map'}});
+ map.addSource('ty',{type:'geojson',data:empty});map.addSource('typ',{type:'geojson',data:empty});
+ const tona={duration:450,delay:0},B=(a,b)=>['interpolate',['linear'],['zoom'],11,a,15,b];
+ map.addLayer({id:'ty0',type:'line',source:'ty',filter:['==',['get','s'],1],layout:{'line-cap':'butt','line-join':'round'},paint:{'line-color':'#fff','line-width':B(6,9.5),'line-opacity':0,'line-opacity-transition':tona}},'rtg');
+ map.addLayer({id:'ty1',type:'line',source:'ty',filter:['==',['get','s'],0],layout:L,paint:{'line-color':ACC,'line-width':B(5,8),'line-opacity':0,'line-opacity-transition':tona}},'rtg');
+ map.addLayer({id:'ty2',type:'circle',source:'typ',paint:{'circle-color':ACC,'circle-radius':B(2.5,4),'circle-pitch-alignment':'map','circle-opacity':0,'circle-opacity-transition':tona}},'rtg');
+ map.on('zoom',()=>{if(Math.abs(map.getZoom()-tyZ)>.25)prickar()});map.on('zoomend',()=>{if(Math.abs(map.getZoom()-tyZ)>.04)prickar()});
+ map.addLayer({id:'pil',type:'symbol',source:'ty',filter:['==',['get','s'],0],layout:{'symbol-placement':'line','symbol-spacing':['interpolate',['linear'],['zoom'],11,64,15,44],'icon-size':['interpolate',['linear'],['zoom'],11,.55,13,.7,15,1],'icon-image':'pil','icon-allow-overlap':true,'icon-ignore-placement':true,'icon-rotation-alignment':'map'}});
  map.once('idle',()=>{const a=document.querySelector('.maplibregl-ctrl-attrib');a&&(a.classList.remove('maplibregl-compact-show'),a.removeAttribute('open'))});
  map.addImage('vat',RANDER,{pixelRatio:2});try{hojdkurvor(map)}catch(e){console.log('höjd',''+e)}
  ready=true;gamla();ritaLeder();ritaPlatser();grus();draw(!running);if(running)follow(true)});map.on('styleimagemissing',()=>{});
@@ -108,9 +114,23 @@ const same=(a,b)=>a.km.toFixed(3)===b.km.toFixed(3)&&a.line.length===b.line.leng
 const isSaved=R=>saved.findIndex(s=>same(s.route,R));
 const fit=R=>{if(kompass&&!editing)return;const b=new maplibregl.LngLatBounds();R.line.forEach(p=>b.extend(p));map.fitBounds(b,{padding:{top:84+topp_(),left:52,right:84,bottom:Math.min(vis,HH()*.66)+30},duration:passat?650:0,easing:t=>1-(1-t)**3});passat=true};let passat=false;
 let ritar=0,sistRitad=null;
-const strack=p=>{for(const [l,c] of [['rt0','#fff'],['rt1',ACC]])map.setPaintProperty(l,'line-gradient',p>=1?undefined:p<=0?['step',['line-progress'],'rgba(0,0,0,0)',1,'rgba(0,0,0,0)']:['step',['line-progress'],c,p,'rgba(0,0,0,0)']);map.setPaintProperty('pil','icon-opacity',p>=1?1:0)};
-function rita(R,anim){const me_=++ritar,S=map.getSource('rt');if(!R){sistRitad=null;S.setData(empty);return}
- const ny=anim&&!lugnt.matches&&sistRitad!==R.line&&!document.hidden;sistRitad=R.line;strack(ny?0:1);S.setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:R.line}});if(!ny)return;
+const strack=p=>{for(const [l,c] of [['rt0','#fff'],['rt1',ACC]])map.setPaintProperty(l,'line-gradient',p>=1?undefined:p<=0?['step',['line-progress'],'rgba(0,0,0,0)',1,'rgba(0,0,0,0)']:['step',['line-progress'],c,p,'rgba(0,0,0,0)']);visa(p>=1)};
+let tyD=[],tyZ=0;
+const visa=v=>{for(const [l,k] of [['ty0','line'],['ty1','line'],['ty2','circle']])map.setPaintProperty(l,k+'-opacity',v?1:0);map.setPaintProperty('pil','icon-opacity',v?1:0)};
+// Delar rundan i grus och asfalt. Stumpar under 60 m räknas till biten före.
+function underlag(R){tyD=[];const F=[],c=langs(R),T=c[c.length-1],Y=[];for(const [l,s] of R.ytor||[[1,0]]){const q=Y[Y.length-1];if(q&&(q[1]===s||l<.06))q[0]+=l;else Y.push([l,s])}
+ const S=Y.reduce((a,x)=>a+x[0],0)||1,vid=x=>{let i=c.findIndex(z=>z>=x);if(i<1)i=i<0?c.length-1:1;const f=Math.max(0,Math.min(1,(x-c[i-1])/((c[i]-c[i-1])||1))),a=R.line[i-1],b=R.line[i];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]};
+ let d=0;for(const [l,s] of Y){const a=d/S*T,b=(d+l)/S*T;d+=l;const L=[vid(a),...R.line.filter((_,i)=>c[i]>a+.001&&c[i]<b-.001),vid(b)];F.push({type:'Feature',properties:{s:s?1:0},geometry:{type:'LineString',coordinates:L}});if(s)tyD.push(L)}
+ map.getSource('ty').setData({type:'FeatureCollection',features:F});prickar()}
+// Jämnt avstånd på skärmen, runda oavsett zoom. Där rundan går samma väg två gånger ritas prickarna en gång.
+function prickar(){const z=tyZ=map.getZoom(),S=map.getSource('typ');if(!S)return;const w=Math.max(5,Math.min(8,5+(z-11)*.75)),lat=map.getCenter().lat*Math.PI/180,st=w*TAT*78.2715*Math.cos(lat)/2**z,F=[],G=new Map(),kx=111.32*Math.cos(lat),ky=111.32,ru=(x,y)=>Math.floor(x/st)+','+Math.floor(y/st);
+ for(const L of tyD){let N=0;const P=L.map(p=>[p[0]*kx,p[1]*ky]);for(let i=1;i<P.length;i++)N+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);const n=Math.max(1,Math.round(N/st)),e=N/n;let m=e/2,d=0,fore=null;
+  for(let i=1;i<P.length;i++){const [ax,ay]=P[i-1],[bx,by]=P[i],l=Math.hypot(bx-ax,by-ay);while(m<=d+l+1e-9&&l>0){const f=(m-d)/l,x=ax+(bx-ax)*f,y=ay+(by-ay)*f,cx=Math.floor(x/st),cy=Math.floor(y/st);let nara=false;for(let u=-1;u<2&&!nara;u++)for(let v=-1;v<2&&!nara;v++)for(const q of G.get((cx+u)+','+(cy+v))||[])if(q!==fore&&Math.hypot(q[0]-x,q[1]-y)<st*.72){nara=true;break}
+    if(!nara){const q=[x,y],k=ru(x,y);G.has(k)?G.get(k).push(q):G.set(k,[q]);fore=q;F.push([x/kx,y/ky])}m+=e}d+=l}}
+ S.setData({type:'Feature',properties:{},geometry:{type:'MultiPoint',coordinates:F}})}
+const TAT=1.5;
+function rita(R,anim){const me_=++ritar,S=map.getSource('rt');if(!R){sistRitad=null;S.setData(empty);tyD=[];map.getSource('ty').setData(empty);prickar();return}
+ const ny=anim&&!lugnt.matches&&sistRitad!==R.line&&!document.hidden;sistRitad=R.line;strack(ny?0:1);underlag(R);S.setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:R.line}});if(!ny)return;
  const D=1000;let t0=0;const steg=t=>{if(me_!==ritar)return;t0=t0||t+90;const x=Math.max(0,Math.min(1,(t-t0)/D)),e=x<.5?4*x**3:1-(2-2*x)**3/2;strack(x>=1?1:Math.max(.0001,Math.min(.9999,e)));if(x<1)requestAnimationFrame(steg)};requestAnimationFrame(steg)}
 function draw(f){
  const R=routes[cur];for(const i of ['save','go','gpx'])$(i).style.visibility=R?'':'hidden';for(const i of ['flip'])$(i).style.display=R?'':'none';
@@ -142,7 +162,12 @@ let fore=1;
 function setEdit(pa){if(pa&&!editing){fore=step;editing=true;stallKompass(false);worker.postMessage({t:'klar'});B.add('editing');to(0);grepp()}else if(!pa&&editing){editing=false;B.remove('editing')}angra=0;near()}
 // Dagens runda: vind, ljus, längd och det du valt avgör vilken som ligger först
 let VD=null,VT=0,VP='';
-async function vader(p){if(!p)return;const k=p[1].toFixed(1)+','+p[0].toFixed(1);if(VD&&k===VP&&Date.now()-VT<18e5)return;try{const c=new AbortController();setTimeout(()=>c.abort(),6000);const [la,lo]=k.split(','),j=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=wind_speed_10m,wind_direction_10m&daily=sunrise,sunset&forecast_days=2&timezone=auto&timeformat=unixtime&wind_speed_unit=ms`,{signal:c.signal})).json();VD={v:j.current.wind_speed_10m,fran:j.current.wind_direction_10m,upp:j.daily.sunrise.map(x=>x*1e3),ner:j.daily.sunset.map(x=>x*1e3)};VT=Date.now();VP=k}catch{if(k!==VP)VD=null}}
+let RD=null,RT=0,RP='';
+async function radar(p){const f=x=>(Math.round(x*20)/20).toFixed(2),k=f(p[1])+','+f(p[0]);if(k===RP&&Date.now()-RT<3e5)return;const [la,lo]=k.split(',');if(k!==RP)RD=null;RP=k;RT=Date.now();try{const c=new AbortController();setTimeout(()=>c.abort(),8000);const r=await fetch(`https://api.met.no/weatherapi/nowcast/2.0/complete?lat=${la}&lon=${lo}`,{signal:c.signal});if(!r.ok)throw 0;const q=(await r.json()).properties,d=q.timeseries[0].data.instant.details;if(k!==RP)return;RD={temp:d.air_temperature,kanns:d.apparent_air_temperature,r:q.meta.radar_coverage==='ok'?q.timeseries.map(x=>[Date.parse(x.time),x.data.instant.details.precipitation_rate||0]):null};fyll()}catch{RT=Date.now()-24e4}}
+setInterval(()=>{if(!document.hidden&&start&&!running)radar(start)},6e4);
+// Regn de närmaste två timmarna: hur mycket, och när
+function regn(){const g=VD&&VD.prog,r=RD&&RD.r||g&&g.r;if(!r||!r.length)return null;const nu=Date.now(),st=r.length>1?r[1][0]-r[0][0]:3e5,A=r.filter(x=>x[0]>nu-st&&x[0]<nu+72e5);if(!A.length)return null;const vat=A.map(x=>x[1]>=.1),i=vat.indexOf(true),mm=A.reduce((a,x)=>a+x[1]*st/36e5,0),kl=t=>new Date(t).toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'});let slut=i;if(i>=0)while(slut<A.length&&(vat[slut]||vat[slut+1]||vat[slut+2]))slut++;return{A,mm,i,nar:i<0?'Inom 2 h':i>0?'Från '+kl(A[i][0]):slut<A.length?'Till '+kl(A[slut][0]):'Minst 2 h'}}
+async function vader(p){if(!p)return;radar(p);const k=p[1].toFixed(1)+','+p[0].toFixed(1);if(VD&&k===VP&&Date.now()-VT<18e5)return;try{const c=new AbortController();setTimeout(()=>c.abort(),6000);const [la,lo]=k.split(','),j=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=wind_speed_10m,wind_direction_10m,temperature_2m,apparent_temperature&minutely_15=precipitation&forecast_minutely_15=9&daily=sunrise,sunset&forecast_days=2&timezone=auto&timeformat=unixtime&wind_speed_unit=ms`,{signal:c.signal})).json();VD={v:j.current.wind_speed_10m,fran:j.current.wind_direction_10m,upp:j.daily.sunrise.map(x=>x*1e3),ner:j.daily.sunset.map(x=>x*1e3)};if(j.minutely_15)VD.prog={temp:j.current.temperature_2m,kanns:j.current.apparent_temperature,r:j.minutely_15.time.map((t,i)=>[t*1e3,(j.minutely_15.precipitation[i]||0)*4])};VT=Date.now();VP=k;fyll()}catch{if(k!==VP)VD=null}}
 const natt=t=>!!VD&&!VD.upp.some((u,i)=>t>=u&&t<=VD.ner[i]),morkt=R=>natt(Date.now())||natt(Date.now()+R.km*36e4);
 // 1 = motvind ut och medvind hem, -1 = tvärtom
 const medvind=R=>{const c=langs(R),T=c[c.length-1];let a=0;for(let i=1;i<c.length;i++){const p=R.line[i-1],q=R.line[i],h=Math.atan2((q[0]-p[0])*Math.cos(p[1]*Math.PI/180),q[1]-p[1]);a+=(c[i]-c[i-1])*Math.cos(h-VD.fran*Math.PI/180)*(c[i]<T/2?1:-1)}return a/T};
@@ -255,7 +280,7 @@ const ner=e=>{const h=g&&g.q;slapp();if(h){sistRitad=null;draw()}if(e.touches&&e
 function tag(){const R=routes[cur];if(!g||!R)return;const c=langs(R);let b=26,k=-1,at=null;for(let i=1;i<R.line.length;i++){const a=map.project(R.line[i-1]),z=map.project(R.line[i]),vx=z.x-a.x,vy=z.y-a.y,L=vx*vx+vy*vy,t=L?Math.max(0,Math.min(1,((g.p[0]-a.x)*vx+(g.p[1]-a.y)*vy)/L)):0,d=Math.hypot(a.x+t*vx-g.p[0],a.y+t*vy-g.p[1]);if(d<b){b=d;k=c[i-1]+(c[i]-c[i-1])*t;at=[a.x+t*vx,a.y+t*vy]}}
  if(k<0){g=null;return}clearTimeout(tryck);if(!editing)setEdit(true);map.stop();map.dragPan.disable();map.touchZoomRotate.disable();touched=Date.now();$('tips').hidden=true;kv.set('tips',9);g.k=k;g.R=R;g.at=map.unproject(at);g.m=new maplibregl.Marker({subpixelPositioning:true,element:el('tag')}).setLngLat(g.at).addTo(map);g.m.getElement().style.zIndex=5}
 const bredd=()=>Math.min(Math.max(.25,dist([g.at.lng,g.at.lat],g.q)*1.3),2,g.R.km*.2);
-const dra=e=>{if(!g)return;const p=punkt(e);if(!g.m){if(e.touches&&e.touches.length>1||Math.hypot(p[0]-g.p[0],p[1]-g.p[1])>9)slapp();return}if(e.cancelable)e.preventDefault();e.stopPropagation();touched=Date.now();const x=map.unproject(p);g.q=[x.lng,x.lat];g.m.setLngLat(x);const c=langs(g.R),w=bredd(),L=g.R.line;let i=c.findIndex(x=>x>=g.k-w),j=c.findIndex(x=>x>=g.k+w);if(j<0)j=L.length-1;ritar++;strack(1);map.getSource('rt').setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:L.slice(0,i+1).concat([g.q],L.slice(j))}})};
+const dra=e=>{if(!g)return;const p=punkt(e);if(!g.m){if(e.touches&&e.touches.length>1||Math.hypot(p[0]-g.p[0],p[1]-g.p[1])>9)slapp();return}if(e.cancelable)e.preventDefault();e.stopPropagation();touched=Date.now();const x=map.unproject(p);g.q=[x.lng,x.lat];g.m.setLngLat(x);const c=langs(g.R),w=bredd(),L=g.R.line;let i=c.findIndex(x=>x>=g.k-w),j=c.findIndex(x=>x>=g.k+w);if(j<0)j=L.length-1;ritar++;strack(1);visa(0);map.getSource('rt').setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:L.slice(0,i+1).concat([g.q],L.slice(j))}})};
 const upp=e=>{if(!g)return;clearTimeout(g.t);if(!g.m){g=null;return}e.stopPropagation();if(!g.q||dist([g.at.lng,g.at.lat],g.q)<.02){slapp();sistRitad=null;draw();return}const w=bredd(),x=g;g=null;x.m.remove();fria();busy=true;clearTimeout(tryck);worker.postMessage({t:'dra',job,r:cur,k:x.k,w,lon:x.q[0],lat:x.q[1]})};
 box.addEventListener('touchstart',ner,{passive:true});box.addEventListener('touchmove',dra,{passive:false,capture:true});box.addEventListener('touchend',upp,{capture:true});box.addEventListener('touchcancel',()=>{const m=g&&g.m;slapp();if(m){sistRitad=null;draw()}});
 box.addEventListener('mousedown',ner);addEventListener('mousemove',dra,{capture:true});addEventListener('mouseup',upp,{capture:true});box.addEventListener('contextmenu',e=>e.preventDefault());
@@ -301,13 +326,17 @@ function fakta(){const R=routes[cur],M=$('fakta');kurv();if(!R){M.textContent=fa
  if(R.soft!==undefined){const p=R.soft,m=el('mark'),L=document.createElement('div'),b=document.createElement('div'),u=el('delad');for(const [t,v] of [['Grus och stig',p],['Asfalt',1-p]]){const x=document.createElement('span'),y=document.createElement('b'),i=document.createElement('i');x.textContent=t;tal(y,num(v*R.km));L.append(x);b.append(y);i.style.flexGrow=v;i.hidden=v<.005;i.className=t==='Asfalt'?'':'mest';u.append(i)}m.append(L,b,u);F.append(m)}
  rut();if(R.delar&&R.delar[0]+R.delar[2]>=.15){cell(utanKm(R.slinga),(R.varv>1?R.varv+' × ':'')+num(R.delar[1]));cell('Dit och hem',ett(R.delar[0])+' + '+ett(R.delar[2])+' km')}
  slut();
- rut(); P('Natur',R.natur);P('Vid vatten',R.water);
- // Alltid fyra: vind sist, och när solen går ner inom tre timmar visas det i stället för bebyggelse
- const nu=Date.now(),sol=VD&&VD.ner.find(x=>x>nu&&x<nu+108e5);if(sol&&!natt(nu))cell('Solen går ner',new Date(sol).toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'}));else P('Bebyggelse',R.stad);
- if(VD){const a=medvind(R),e=document.createElement('em');cell(VD.v<2?'Vind':a>.2?'Medvind hem':a<-.2?'Motvind hem':'Växlande vind',Math.round(VD.v)+' m/s');e.textContent=VD.v<1.5?'Lugnt':VD.v<3.4?'Svag':VD.v<8?'Måttlig':VD.v<13.9?'Frisk':VD.v<24.5?'Hård':'Storm';g.lastChild.lastChild.append(e)}slut();
+ rut();g.classList.add('tre');P('Natur',R.natur);P('Vid vatten',R.water);
+ P('Bebyggelse',R.stad);slut();
+ rut();g.classList.add('tre');const sub=t=>{const e=document.createElement('em');e.textContent=t;g.lastChild.append(e)},nu=Date.now(),sol=VD&&VD.ner.find(x=>x>nu&&x<nu+108e5),T=RD||VD&&VD.prog,W=regn();
+ if(T&&T.temp!==undefined){const h=x=>String(Math.round(x)||0).replace('-','−');cell('Temperatur',h(T.temp)+' °C');sub(sol&&!natt(nu)?'Solen ner '+new Date(sol).toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'}):'Känns som '+h(T.kanns)+'°')}
+ if(W){cell(T&&T.temp<=.5?'Snö':'Regn',(W.mm<.05?'0':W.mm<.1?'0,1':W.mm.toFixed(1).replace('.',','))+' mm');sub(W.nar)}
+ if(VD){const a=medvind(R);cell(VD.v<2?'Vind':a>.2?'Medvind hem':a<-.2?'Motvind hem':'Växlande vind',Math.round(VD.v)+' m/s');sub(VD.v<1.5?'Lugnt':VD.v<3.4?'Svag':VD.v<8?'Måttlig':VD.v<13.9?'Frisk':VD.v<24.5?'Hård':'Storm')}
+ slut();
+ if(W&&W.i>=0){const t=el('regn'),m=Math.max(2,...W.A.map(x=>x[1]));t.innerHTML=`<div>${W.A.map(x=>`<i style="height:${x[1]<.05?0:Math.max(8,x[1]/m*100)}%"></i>`).join('')}</div><p><span>Nu</span><span>1 h</span><span>2 h</span></p>`;t.setAttribute('role','img');t.setAttribute('aria-label',`Regn ${W.nar}`);F.append(t)}
  [...F.children].forEach((x,i)=>x.style.setProperty('--i',i));if(F.innerHTML===faktaN)return;const forst=!faktaN;faktaN=F.innerHTML;M.replaceChildren(...F.childNodes);if(!forst&&step===2)rors(M,[{opacity:.35},{opacity:1}],{duration:320})}
 // Siffran stor, enheten mindre
-function tal(b,v){const m=/^(.*\d)\s?(km|m\/s|m|%)$/.exec(v);b.textContent=m?m[1]:v;if(m){const u=document.createElement('small');u.textContent=' '+m[2];b.append(u)}}
+function tal(b,v){const m=/^(.*\d)\s?(km|m\/s|mm|m|%|°C)$/.exec(v);b.textContent=m?m[1]:v;if(m){const u=document.createElement('small');u.textContent=' '+m[2];b.append(u)}}
 let platser=[];
 function langsMed(R,k){const c=langs(R),U=[];for(const [x,y,t] of platser){if(t!==k)continue;let b=.12,at=-1;for(let i=0;i<c.length;i++){if(Math.abs(R.line[i][1]-y)>.0012)continue;const d=dist(R.line[i],[x,y]);if(d<b){b=d;at=c[i]}}if(at>=0)U.push(at)}return U.sort((a,b)=>a-b).filter((x,i,A)=>!i||x-A[i-1]>.4)}
 // Märkena längs rundan syns alltid, övriga först när du zoomar in
