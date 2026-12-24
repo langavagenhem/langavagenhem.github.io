@@ -1,5 +1,12 @@
 // Räknar fram rundor. Allt sker på telefonen, positionen skickas ingenstans.
-const V = new URL(location).searchParams.get('v') || '';
+// Kartdata sparas på telefonen. DV ändras bara när kartdatan byggs om.
+const DV = '1';
+async function dfil(p) {
+  const u = new URL('d/' + p + '?d=' + DV, location.href.split('?')[0]).href, c = self.caches ? await caches.open('data').catch(() => null) : null; let r = c && await c.match(u); if (r) return r;
+  try { r = await fetch(u); if (!r.ok) throw r.status } catch (e) { r = c && await c.match(u, { ignoreSearch: true }); if (r) return r; throw e }
+  if (c) { const k = r.clone(); c.keys(u, { ignoreSearch: true }).then(L => Promise.all(L.map(x => c.delete(x)))).then(() => c.put(u, k)).catch(() => {}) }
+  return r
+}
 const BASE = [1, 1, 1, 1.05, 1.05, 1.1, 1.1, 1.2, 1.35, 1.45, 1.5, 1.8, 2.4, 3.2, 5]; // samma ordning som CLS i build.py
 const SOFT = 1, LIT = 2, WALK = 4, CROSS = 8, WATER = 16, LOUD = 32, NATUR = 64, STAD = 128, SKOG = 256, LED = 512, MINF = .45;
 // Kartan saknar uppgift om belysning på det mesta i tätort, så asfalterade vägar där räknas som upplysta
@@ -8,13 +15,13 @@ let PLATS = null, index, loaded = new Set(), rows = [], G = null, C = null, rout
 
 async function load(lon, lat, km, min = 0) {
   if (PLATS && D2(PLATS, [lon, lat]) > 45) { rows = []; loaded.clear(); G = null } PLATS = [lon, lat]; // ny del av landet, börja om
-  if (!index) { const a = await fetch('d/index.json?v=' + V); if (!a.ok) throw 'Kunde inte hämta kartan'; index = new Set(await a.json()) }
+  if (!index) { const a = await dfil('index.json'); if (!a.ok) throw 'Kunde inte hämta kartan'; index = new Set(await a.json()) }
   const r = Math.max(1 + km * .32, min), dy = r / 110.6, dx = r / (111.3 * Math.cos(lat * Math.PI / 180)), want = [];
   for (let y = Math.floor((lat - dy) / .05); y <= Math.floor((lat + dy) / .05); y++)
     for (let x = Math.floor((lon - dx) / .1); x <= Math.floor((lon + dx) / .1); x++) { const k = y + '_' + x; if (index.has(k) && !loaded.has(k)) want.push(k) }
   if (!index.has(Math.floor(lat / .05) + '_' + Math.floor(lon / .1))) throw 'Kartan finns inte här än';
   if (!want.length && G) return;
-  const got = await Promise.all(want.map(async k => { const a = await fetch(`d/${k}.json?v=${V}`); if (!a.ok) throw 'Kunde inte hämta kartan'; return [k, await a.json()] }));
+  const got = await Promise.all(want.map(async k => { const a = await dfil(k + '.json'); if (!a.ok) throw 'Kunde inte hämta kartan'; return [k, await a.json()] }));
   for (const [k, a] of got) { loaded.add(k); for (const w of a) rows.push(w) }
   build(lat);
 }
@@ -161,7 +168,30 @@ function viaSlinga(s, l, T, o, flera) {
   const mid = noder(q[i], runt), R = { es, ns, len: langd(es), off: 0, wp: [s, q[i], mid[mid.length >> 1], s] }; judge(R, o); return Object.assign(R, { delar: [a, L, h], varv: n, slinga: l.n || 'Motionsspår' });
 }
 let hist = [], last = null, job = 0;
+// Vilka gatubitar ligger längs ett spår? Båda ändarna och mitten ska ligga nära, och spåret ska ha följt biten.
+const rutM = new Map();
+async function rut(k) { if (!rutM.has(k)) { if (rutM.size > 14) rutM.delete(rutM.keys().next().value); rutM.set(k, dfil(k + '.json').then(r => r.json()).catch(() => [])) } return rutM.get(k) }
+async function stigar(T) {
+  if (!index) index = new Set(await (await dfil('index.json')).json()); const ut = [], ytor = [];
+  for (const S of T) {
+    const Q = S.find(q => q.length), K = new Set(), M = [0, 0, 0, 0, 0, 0, 0]; ut.push(K); ytor.push(M); if (!Q) continue; const kx = 111585 * Math.cos(Q[0][1] * Math.PI / 180), ky = 111335, C = 20, H = new Map(), rutor = new Set(); let d = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    const satt = (x, y) => { const k = Math.floor(x / C) * 1e7 + Math.floor(y / C), h = H.get(k); h ? h.push(x, y, d) : H.set(k, [x, y, d]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); rutor.add(Math.floor(y / ky / .05) + '_' + Math.floor(x / kx / .1)) };
+    for (const q of S) { d += 1e4; for (let i = 0; i < q.length; i++) { const x = q[i][0] * kx, y = q[i][1] * ky; if (i) { const u = q[i - 1][0] * kx, v = q[i - 1][1] * ky, L = Math.hypot(x - u, y - v), n = Math.min(200, Math.floor(L / 8)); for (let t = 1; t <= n; t++) { d += L / (n + 1); satt(u + (x - u) * t / (n + 1), v + (y - v) * t / (n + 1)) } d += L / (n + 1) } satt(x, y) } }
+    const nara = (x, y) => { let b = 324, s = -1; const cx = Math.floor(x / C), cy = Math.floor(y / C); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const h = H.get((cx + i) * 1e7 + cy + j); if (h) for (let q = 0; q < h.length; q += 3) { const e = (h[q] - x) ** 2 + (h[q + 1] - y) ** 2; if (e < b) { b = e; s = h[q + 2] } } } return s };
+    const f = (x, y) => Math.round(x / 10) + ',' + Math.round(y / 10);
+    for (const r of rutor) if (index.has(r)) for (const w of await rut(r)) {
+      let x = w[2], y = w[3], a = null; for (let i = 4; i < w.length; i += 2) {
+        const u = x, v = y; x += w[i]; y += w[i + 1]; const X = x / 1e6 * kx, Y = y / 1e6 * ky; if (X < x0 - 20 || X > x1 + 20 || Y < y0 - 20 || Y > y1 + 20) { a = null; continue }
+        const U = u / 1e6 * kx, Z = v / 1e6 * ky, L = Math.hypot(X - U, Y - Z); a = a === null ? nara(U, Z) : a; const b = nara(X, Y); let ok = a >= 0 && b >= 0 && L > 2 && Math.abs(a - b) > L * .5 && Math.abs(a - b) < L * 2 + 25;
+        for (let t = 25; ok && t < L; t += 25) ok = nara(U + (X - U) * t / L, Z + (Y - Z) * t / L) >= 0;
+        if (ok) { const p = f(u, v), q = f(x, y), k = p < q ? p + ' ' + q : q + ' ' + p; if (!K.has(k)) { K.add(k); M[0] += L; [SOFT, NATUR, WATER, SKOG, LED, STAD].forEach((b, j) => { if (w[1] & b) M[j + 1] += L }) } } a = b
+      }
+    }
+  }
+  return { K: ut.map(k => [...k]), Y: ytor.map(m => m.map(Math.round)) }
+}
 onmessage = async ({ data: o }) => {
+  if (o.t === 'stigar') { let r; try { r = await stigar(o.T) } catch (e) { r = { K: o.T.map(() => []), Y: [] } } postMessage({ t: 'stigar', ...r }); return }
   try {
     if (o.t === 'restore') {
       ++job; last = o; await load(o.lon, o.lat, o.km); costs(o); snapStart(o.routes[0].line[0][0] * KX, o.routes[0].line[0][1] * KY);
