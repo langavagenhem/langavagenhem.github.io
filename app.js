@@ -1,5 +1,5 @@
 {
-const V='78',$=i=>document.getElementById(i),B=document.body.classList;
+const V='79',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -564,8 +564,11 @@ $('mo').onclick=()=>visaRegn(!regnar);
 setInterval(()=>{symbolen();if(regnar&&!document.hidden){hamtaRegn();if($('rlin').scrollLeft<2&&Date.now()-rT0>=rBit){linjalen()}visaTid()}},3e4);
 window._regn={RG,rita:n=>{const t=performance.now();for(let i=0;i<n;i++){rTid+=6e4;ritaRegn()}return(performance.now()-t)/n},vid,basta:()=>bastTid(routes[cur]),RN};
 // Ny version hämtas både vid start och när man kommer tillbaka till appen, men aldrig mitt i en runda
-let versT=0;function nyast(){if(running||editing||Date.now()-versT<2e4)return;versT=Date.now();fetch('v.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{v=v.trim();if(+v>+V&&!running&&!editing&&!new URLSearchParams(location.search).get('v')?.startsWith(v+'.'))location.replace('?v='+v+'.'+Date.now())}).catch(()=>{})}
+let versT=0;function nyast(){if(running||editing||Date.now()-versT<2e4)return;versT=Date.now();fetch('v.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{v=v.trim();if(+v>+V&&!running&&!editing&&!document.hidden&&!new URLSearchParams(location.search).get('v')?.startsWith(v+'.'))location.replace('?v='+v+'.'+Date.now())}).catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)nyast()});addEventListener('pageshow',nyast);
+// Även när appen ligger öppen: en gång i minuten, men bara när ingen har rört skärmen på en stund
+let rordT=Date.now();for(const n of ['pointerdown','touchmove','wheel','keydown'])addEventListener(n,()=>rordT=Date.now(),{passive:true,capture:true});
+setInterval(()=>{if(!document.hidden&&Date.now()-rordT>12e3)nyast()},6e4);
 // En mening om rundan: vart den går och det enda som är värt att veta innan. Aldrig det som redan står på skärmen.
 // Jonathan springer 5 minuter per kilometer. Under rundan gäller den verkliga farten.
 const takt=()=>{const t=running&&gjort>.3?sek()/gjort:300;return t>150&&t<1200?t:300};
