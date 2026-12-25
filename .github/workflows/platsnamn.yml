@@ -1,0 +1,56 @@
+name: Platsnamn till Run
+on:
+  push:
+    branches: [data-platsnamn]
+    paths: [.github/workflows/platsnamn.yml]
+permissions:
+  contents: read
+jobs:
+  bygg:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sudo apt-get update -q && sudo apt-get install -yq osmium-tool
+      - run: curl -fsSL --retry 12 --retry-delay 15 --retry-all-errors --connect-timeout 20 -o /tmp/s.pbf https://download.geofabrik.de/europe/sweden-latest.osm.pbf
+      - run: |
+          mkdir ut; : > /tmp/alla.txt
+          for b in 15.9,56.4,16.9,57.1 17.6,59.1,18.5,59.55; do
+            osmium extract -s smart -b $b /tmp/s.pbf -o /tmp/r.osm.pbf --overwrite
+            osmium tags-filter /tmp/r.osm.pbf nwr/place=suburb,quarter,neighbourhood,island,islet,hamlet,village,town nwr/leisure=park,nature_reserve,bathing_place nwr/natural=beach,bay,strait,peninsula nwr/man_made=bridge -o /tmp/f.osm.pbf --overwrite
+            osmium export /tmp/f.osm.pbf -f geojsonseq >> /tmp/alla.txt
+          done
+          python3 - <<'P'
+          import json,math
+          U={}
+          for l in open('/tmp/alla.txt'):
+              d=json.loads(l.strip('\x1e\n ') or '{}'); p=d.get('properties',{}); n=p.get('name'); g=d.get('geometry')
+              if not n or len(n)>26 or not g: continue
+              t=p.get('place') or p.get('leisure') or p.get('natural') or p.get('man_made'); q=[]
+              def f(c):
+                  if isinstance(c[0],(int,float)): q.append(c)
+                  else:
+                      for x in c: f(x)
+              f(g['coordinates']); xs=[a[0] for a in q]; ys=[a[1] for a in q]; x=sum(xs)/len(xs); y=sum(ys)/len(ys); s=max((max(xs)-min(xs))*56,(max(ys)-min(ys))*111)
+              k=(n,round(x*50),round(y*100))
+              if k not in U or U[k][4]<s: U[k]=[n,round(x,4),round(y,4),t,round(s,2)]
+          json.dump(sorted(U.values()),open('ut/platsnamn.json','w'),ensure_ascii=False,separators=(',',':')); print(len(U))
+          P
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: platsnamn
+          path: ut
+          retention-days: 1
+  spara:
+    needs: bygg
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: platsnamn
+          path: /tmp/ut
+      - run: |
+          cp /tmp/ut/platsnamn.json lib/
+          git config user.name karta && git config user.email karta@users.noreply.github.com
+          git add lib/platsnamn.json && git commit -m "Platsnamn" && git push origin HEAD:data-platsnamn
