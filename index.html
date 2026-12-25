@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="sv"><head><meta charset="utf-8">
 <title>Run</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; worker-src 'self' blob:; child-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/; connect-src 'self' data: blob: https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/ https://api.open-meteo.com https://api.met.no https://opendata-download-radar.smhi.se https://opendata-download-metfcst.smhi.se https://thredds.met.no; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; worker-src 'self' blob:; child-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/; connect-src 'self' data: blob: https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/ https://api.open-meteo.com https://archive-api.open-meteo.com https://api.met.no https://opendata-download-radar.smhi.se https://opendata-download-metfcst.smhi.se https://thredds.met.no; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -152,6 +152,7 @@ body:not(.running) #rv .rut{grid-template-columns:1fr 1fr!important;gap:20px 16p
 .gatl #plan,.gatl #rest,.gatl #ask,.gatl #ny,.gatl .acts{display:none!important}.gatl #peek .t{cursor:default}
 #hfil{flex:none;overflow:hidden;height:calc(58px*var(--w,0));opacity:calc((var(--w,0) - .86)/.13);padding:0 20px;box-sizing:border-box}#hfil[hidden]{display:none}#hfil .flikar{margin-top:8px}.litet #hfil{pointer-events:none}#sheet.snap #hfil{transition:--w .5s var(--m)}.byter #hfil{transition:none!important}
 #hin{padding-top:8px}.gatl #peek{position:relative}.gatl #stang{position:absolute!important;right:10px;top:calc(50% - 5px*(1 - var(--p,1)));margin-top:-22px}.gatl #gv{opacity:min(1,calc(var(--r,1)*4))}.utzoom .hst{display:none!important}
+#dtext{margin:0 0 10px;color:var(--dim);font:var(--t5);line-height:1.4}#dtext:empty{display:none}
 </style></head><body class="start">
 <div id="map"></div><div id="matt"></div>
 <div id="topp" class="glass"><button id="om" aria-label="Vad kartan visar" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.1"/><path d="M12 11.2v5M12 7.6v.1" stroke-width="2.1"/></svg></button><button id="his" aria-label="Historik" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.300 9.200a8.300 8.300 0 1 1-.5 3.600M4 4.600v4.700h4.700M12 7.800v4.500l3 1.800"/></svg></button><button id="mo" aria-label="Väder" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="translate(0 2)"><path d="M7.4 14.6a3.9 3.9 0 0 1-.3-7.8 5.2 5.2 0 0 1 10 1.2 3.3 3.3 0 0 1-.4 6.6z"/></g></svg></button></div>
@@ -171,11 +172,11 @@ body:not(.running) #rv .rut{grid-template-columns:1fr 1fr!important;gap:20px 16p
 <div id="ny" hidden><div id="linjal" role="slider" tabindex="0" aria-label="Längd" aria-valuemin="3" aria-valuemax="20"><div id="skala"></div></div><i id="nalen"></i><div id="typer"></div></div>
 <div id="ask" hidden></div>
 <div id="rv" hidden><div id="rlin" role="slider" tabindex="0" aria-label="Tid" aria-valuemin="0"><div id="rskala"></div></div><i id="rnal"></i><div id="rband" hidden></div><div id="rinfo"></div></div>
-<div id="gv" hidden><div id="hin"></div><h2>Sparade rundor</h2><div id="list"></div><h2>Dina data</h2><div id="data"></div><h2 id="vagarh" hidden>Dina vägar</h2><div id="vagar"></div></div>
+<div id="gv" hidden><div id="hin"></div><h2>Sparade rundor</h2><div id="list"></div><h2>Dina data</h2><p id="dtext"></p><div id="data"></div><h2 id="vagarh" hidden>Dina vägar</h2><div id="vagar"></div></div>
 <div id="rest"><div id="fakta"></div></div>
 </div></div>
 <div id="kn"><button id="go">Starta</button><button id="ran" hidden>Avsluta</button><button id="stop" hidden>Pausa</button></div>
 <script src="lib/maplibre-gl.js?v=4.7.1"></script>
 <script src="lib/maplibre-contour.js?v=0.1.0"></script>
-<script src="style.js?v=102"></script>
-<script src="app.js?v=102"></script></body></html>
+<script src="style.js?v=103"></script>
+<script src="app.js?v=103"></script></body></html>
