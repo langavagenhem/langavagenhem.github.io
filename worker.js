@@ -257,7 +257,21 @@ function ngammalt(L) {
 }
 const nut = () => { const N = NAT, d = L => { let f = 0; return Array.from(L, v => { const r = v - f; f = v; return r }) }, r = v => Math.round(v * 10); return JSON.stringify({ v: 1, x: d(N.x.map(r)), y: d(N.y.map(r)), a: N.a.map(r), b: N.b.map(r), n: N.v, f: N.f, E: d(N.E.flat()), R: [...N.R].map(([k, R]) => [k, d(R)]) }) };
 function nin(t) { const N = NAT, o = JSON.parse(t), s = L => { let f = 0; return L.map(v => f += v) }; if (o.v !== 1) return; N.f = o.f; N.a = o.a.map(v => v / 10); N.b = o.b.map(v => v / 10); N.v = o.n; N.x = s(o.x).map(v => v / 10); N.y = s(o.y).map(v => v / 10); N.g = N.x.map(() => []); N.H.clear(); N.x.forEach((x, i) => { const k = ncell(x, N.y[i]), h = N.H.get(k); h ? h.push(i) : N.H.set(k, [i]) }); const E = s(o.E); N.E = []; N.K.clear(); for (let i = 0; i < E.length; i += 2) nkant(E[i], E[i + 1]); N.R = new Map(o.R.map(([k, R]) => [k, Int32Array.from(s(R))])); nlev = null }
+// Varje stadsdels gator är punkter var tjugonde meter, med riktning. En punkt är sprungen när nätet går där åt samma håll.
+let DELAR = null, delS = null;
+function ndelar(D) {
+  DELAR = D.map(d => { const f = Math.round(d.g[0][0][1] / 2) * 2, kx = nplan(f), P = []; let i = 0, x = 0, y = 0; const n = () => { let r = 0, h = 0, b; do { b = d.p.charCodeAt(i++) - 63; r |= (b & 31) << h; h += 5 } while (b >= 32); return r & 1 ? ~(r >> 1) : r >> 1 }; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let q = 0; i < d.p.length; q++) { y += n(); x += n(); const X = x / 1e5 * kx, Y = y / 1e5 * NK, v = (d.v.charCodeAt(q) - 48) / 36 * Math.PI; P.push([X, Y, Math.cos(2 * v), Math.sin(2 * v)]); x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y) } return { n: d.n, s: d.s, g: d.g, f, kx, P, b: [x0 - 25, y0 - 25, x1 + 25, y1 + 25] } })
+}
+function nandel(ids) {
+  const N = NAT, l = new Uint8Array(N.x.length); for (const at of ids) { const R = N.R.get(at); if (R) for (const e of R) { l[N.E[e][0]] = 1; l[N.E[e][1]] = 1 } } delS = l;
+  const ut = []; DELAR.forEach((d, i) => { const [a, b, c, e] = d.b; let nara = false; for (let k = 0; k < l.length && !nara; k++) nara = !!l[k] && N.f[k] === d.f && N.x[k] > a && N.x[k] < c && N.y[k] > b && N.y[k] < e; if (!nara) return; let h = 0; for (const p of d.P) if (nsprungen(p, d.f, l)) h++; if (h * .02 >= .2) ut.push({ i, n: d.n, s: d.s, har: h * .02, av: d.P.length * .02 }) }); return ut
+}
+function nsprungen(p, f, l) { const N = NAT, cx = Math.floor(p[0] / NC), cy = Math.floor(p[1] / NC); for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (const m of N.H.get((cx + u) * 1e7 + cy + v) || []) { if (!l[m] || N.f[m] !== f) continue; const D = Math.hypot(N.x[m] - p[0], N.y[m] - p[1]); if (D < 8 || D < 21 && (N.a[m] * p[2] + N.b[m] * p[3]) / (Math.hypot(N.a[m], N.b[m]) || 1) > .3) return true } return false }
+// Det som är kvar att springa i en stadsdel, som korta streck
+function nkvar(i) { const d = DELAR[i], K = []; for (const p of d.P) if (!nsprungen(p, d.f, delS)) { const v = Math.atan2(p[3], p[2]) / 2, a = Math.cos(v) * 10.5, b = Math.sin(v) * 10.5; K.push([[(p[0] - a) / d.kx, (p[1] - b) / NK], [(p[0] + a) / d.kx, (p[1] + b) / NK]]) } return { K, g: d.g } }
 async function natet(o) {
+  if (o.op === 'delar') { if (o.D) ndelar(o.D); return nandel(o.L) }
+  if (o.op === 'kvar') return nkvar(o.i);
   if (o.op === 'in') { if (o.s) try { nin(o.s) } catch { } return [...NAT.R.keys()] }
   if (o.op === 'lagg') { for (const [at, S] of o.L) { const P = await nspar(S); nlagg(at, P, P.lat) } nlev = null; return 1 }
   if (o.op === 'bort') { for (const at of o.L) NAT.R.delete(at); nlev = null; return 1 }
