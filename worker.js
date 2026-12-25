@@ -272,7 +272,7 @@ async function natet(o) {
   if (o.op === 'delar') { if (o.D) ndelar(o.D); return nandel(o.L) }
   if (o.op === 'kvar') return nkvar(o.i);
   if (o.op === 'in') { if (o.s) try { nin(o.s) } catch { } return [...NAT.R.keys()] }
-  if (o.op === 'lagg') { for (const [at, S] of o.L) { const P = await nspar(S); nlagg(at, P, P.lat) } nlev = null; return 1 }
+  if (o.op === 'lagg') { const ok = []; for (const [at, S] of o.L) try { const P = await nspar(S); if (P.lat === undefined) continue; nlagg(at, P, P.lat); ok.push(at) } catch (e) { console.log('nät', '' + e) } nlev = null; return ok }
   if (o.op === 'bort') { for (const at of o.L) NAT.R.delete(at); nlev = null; return 1 }
   if (o.op === 'visa') return nrita(o.L);
   if (o.op === 'gammalt') return ngammalt(o.L);
