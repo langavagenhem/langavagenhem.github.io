@@ -49,7 +49,7 @@ function snap(x, y) {
 }
 const ekey = e => { const a = G.A[e], b = G.B[e]; const f = i => Math.round(G.X[i] / KX * 1e5) + ',' + Math.round(G.Y[i] / KY * 1e5); const p = f(a), q = f(b); return p < q ? p + ' ' + q : q + ' ' + p };
 // extra: 'grus' eller 'natur' ger förslag med annan karaktär än grundvalet
-const hart = o => o.feel === 'upplyst' || o.feel === 'asfalt';
+const hart = o => o.feel === 'asfalt';
 // Vägar du valt bort eller gärna tar, som nycklar för varje bit
 let UND = null, GAR = null, UK = '';
 function valen(o) { const k = (o.undvik || []).length + '|' + (o.garna || []).length + '|' + (o.undvik || [''])[0] + '|' + (o.garna || [''])[0]; if (UK === k && UND && UND.length === G.m) return; UK = k; UND = new Uint8Array(G.m); GAR = new Uint8Array(G.m); const u = new Set(o.undvik || []), g = new Set(o.garna || []); if (u.size || g.size) for (let e = 0; e < G.m; e++) { const q = ekey(e); if (u.has(q)) UND[e] = 1; else if (g.has(q)) GAR[e] = 1 } }
@@ -73,7 +73,6 @@ function costs(o, extra) {
     if (o.pass === 'snabbt' && f & SOFT) c *= 1.25;
     if (o.feel === 'vatten' && !(f & WATER)) c *= 1.9;
     if (o.feel === 'tyst') c *= f & LOUD ? 2 : 1;
-    if (o.feel === 'upplyst' && !ljus(f)) c *= 2;
     if (o.feel === 'grus' && !(f & SOFT)) c *= 1.9;
     if (o.feel === 'land') c *= (f & NATUR ? 1 : 1.7) * (f & STAD ? 1.5 : 1);
     if (o.feel === 'skog') c *= (f & SKOG ? 1 : 1.9) * (f & STAD ? 1.3 : 1);
@@ -82,7 +81,7 @@ function costs(o, extra) {
     if (!hart(o)) c *= (f & STAD ? 1.3 : 1) * (f & SOFT ? 1 : 1.15);
     if (extra === 'grus' && !(f & SOFT)) c *= 1.7;
     if (extra === 'natur') c *= (f & NATUR ? 1 : 1.5) * (f & STAD ? 1.5 : 1);
-    if (vk) { const x = vk.get(ekey(e)) ?? o.vikt.ovr; G.old[e] = x; c *= 1 + .9 * x }
+    if (vk) { const x = vk.get(ekey(e)) ?? o.vikt.ovr; G.old[e] = x; c *= 1 + (o.feel === 'nya' ? (x ? 2.6 + x : 0) : .9 * x) }
     if (f & LOUD) c *= 2.1;
     if (UND[e]) c *= 9; else if (GAR[e]) c *= .5;
     C[e] = G.L[e] * c;
@@ -118,14 +117,14 @@ function loop(s, km, th, ph, lang = 1) {
   return best;
 }
 function judge(R, o) {
-  const { X, Y, L, K, F } = G, seen = new Set(); let w = 0, lit = 0, soft = 0, big = 0, loud = 0, rep = 0, cross = 0, st = 0, old = 0, nat = 0, stad = 0, skog = 0, led = 0;
-  for (const e of R.es) { const f = F[e], l = L[e]; if (seen.has(e)) rep += l; seen.add(e); if (f & WATER) w += l; if (ljus(f)) lit += l; if (f & SOFT) soft += l; if (f & LOUD) loud += l; if (f & CROSS) cross++; if (f & NATUR) nat += l; if (f & STAD) stad += l; if (f & SKOG) skog += l; if (f & LED) led += l; if (K[e] >= 11 && K[e] <= 13 && !(f & WALK)) big += l; if (K[e] === 14) st += l; old += l * G.old[e] }
+  const { X, Y, L, K, F } = G, seen = new Set(); let w = 0, lit = 0, soft = 0, big = 0, loud = 0, rep = 0, cross = 0, st = 0, old = 0, nat = 0, stad = 0, skog = 0, led = 0, gam = 0;
+  for (const e of R.es) { const f = F[e], l = L[e]; if (seen.has(e) || G.old[e]) gam += l; if (seen.has(e)) rep += l; seen.add(e); if (f & WATER) w += l; if (ljus(f)) lit += l; if (f & SOFT) soft += l; if (f & LOUD) loud += l; if (f & CROSS) cross++; if (f & NATUR) nat += l; if (f & STAD) stad += l; if (f & SKOG) skog += l; if (f & LED) led += l; if (K[e] >= 11 && K[e] <= 13 && !(f & WALK)) big += l; if (K[e] === 14) st += l; old += l * G.old[e] }
   const S = []; let d = 0; for (let i = 1; i < R.ns.length; i++) { const a = R.ns[i - 1], b = R.ns[i], l = Math.hypot(X[a] - X[b], Y[a] - Y[b]), n = Math.max(1, Math.ceil(l / 25)); for (let j = 0; j < n; j++) S.push([X[a] + (X[b] - X[a]) * j / n, Y[a] + (Y[b] - Y[a]) * j / n, d + l * j / n]); d += l }
   const g = new Map(), k = (x, y) => Math.floor(x / 30) * 1e6 + Math.floor(y / 30); for (const p of S) { const q = k(p[0], p[1]); g.has(q) ? g.get(q).push(p) : g.set(q, [p]) }
   let par = 0; for (const p of S) { let hit = 0; for (let i = -1; i < 2 && !hit; i++) for (let j = -1; j < 2 && !hit; j++) for (const q of g.get(k(p[0] + i * 30, p[1] + j * 30)) || []) { const a = Math.abs(q[2] - p[2]); if (a > 200 && d - a > 200 && Math.hypot(q[0] - p[0], q[1] - p[1]) < 30) { hit = 1; break } } par += hit }
   let turns = 0; for (let i = 2; i < S.length - 2; i += 2) { const a = Math.atan2(S[i][1] - S[i - 2][1], S[i][0] - S[i - 2][0]), b = Math.atan2(S[i + 2][1] - S[i][1], S[i + 2][0] - S[i][0]); let t = Math.abs(a - b); if (t > Math.PI) t = 2 * Math.PI - t; if (t > 1) turns++ }
-  const T = R.len, km = T / 1000; Object.assign(R, { seen, water: w / T, lit: lit / T, soft: soft / T, quiet: 1 - loud / T, fresh: 1 - old / T, natur: nat / T, stad: stad / T, skog: skog / T, led: led / T, par: par / S.length });
-  const want = { vatten: R.water, tyst: R.quiet, upplyst: R.lit, grus: R.soft, land: R.natur * .6 + (1 - R.stad) * .4, skog: R.skog, led: R.led, asfalt: 1 - R.soft }[o.feel] || 0;
+  const T = R.len, km = T / 1000; Object.assign(R, { seen, water: w / T, lit: lit / T, soft: soft / T, quiet: 1 - loud / T, fresh: 1 - old / T, nytt: 1 - gam / T, natur: nat / T, stad: stad / T, skog: skog / T, led: led / T, par: par / S.length });
+  const want = { vatten: R.water, tyst: R.quiet, nya: R.nytt * 1.6, grus: R.soft, land: R.natur * .6 + (1 - R.stad) * .4, skog: R.skog, led: R.led, asfalt: 1 - R.soft }[o.feel] || 0;
   R.score = R.off * 9 + R.par * 5 + big / T * 3 - want * 2.2 + (turns / km) * (o.pass === 'lugnt' ? .05 : .14) + (cross / km) * (o.pass === 'lugnt' ? 0 : .06) + st / 300 - R.fresh * .8;
   let und = 0, gar = 0; for (const e of R.es) { if (UND[e]) und += L[e]; if (GAR[e]) gar += L[e] } R.und = und / T; R.score += loud / T * 1.8 + und / T * 9 - Math.min(.3, gar / T) * 2;
   if (!hart(o)) R.score += R.stad * .9 - R.natur * .5 - R.soft * .7;
@@ -134,7 +133,7 @@ function judge(R, o) {
 const ll = i => [+(G.X[i] / KX).toFixed(6), +(G.Y[i] / KY).toFixed(6)];
 // Underlaget i ordning längs rundan: [km, 1 för grus och stig]
 const ytor = es => { const o = []; for (const e of es) { const m = G.F[e] & SOFT ? 1 : 0, l = G.L[e] / 1000, p = o[o.length - 1]; if (p && p[1] === m) p[0] += l; else o.push([l, m]) } return o.map(([l, m]) => [+l.toFixed(3), m]) };
-const send = R => ({ ytor: ytor(R.es), line: R.ns.map(ll), km: R.len / 1000, water: R.water, lit: R.lit, soft: R.soft, delar: R.delar, varv: R.varv, slinga: R.slinga, quiet: R.quiet, natur: R.natur, stad: R.stad, skog: R.skog, led: R.led, und: R.und, fresh: R.fresh, wp: R.wp.slice(1, -1).map(ll) });
+const send = R => ({ ytor: ytor(R.es), line: R.ns.map(ll), km: R.len / 1000, water: R.water, lit: R.lit, soft: R.soft, delar: R.delar, varv: R.varv, slinga: R.slinga, quiet: R.quiet, natur: R.natur, stad: R.stad, skog: R.skog, led: R.led, und: R.und, fresh: R.fresh, nytt: R.nytt, wp: R.wp.slice(1, -1).map(ll) });
 // ---- Bort till en slinga, runt den, och tillbaka
 let slingor = [], varvC = new Map();
 const D2 = (a, b) => { const k = 111.585 * Math.cos(a[1] * Math.PI / 180); return Math.hypot((a[0] - b[0]) * k, (a[1] - b[1]) * 111.335) };
@@ -360,7 +359,7 @@ onmessage = async ({ data: o }) => {
     if (!pick.length) throw 'Hittar ingen runda härifrån'; rakt(); const via = [], prova = async (flera, max) => { for (const x of nara) { if (s < 0 || via.length >= max) break; const R = viaSlinga(s, x.l, o.km, o, flera); await new Promise(r => setTimeout(r)); if (me !== job) return false; if (R && (!flera || R.varv > 1)) { const del = (R.delar[0] + R.delar[2]) / (R.len / 1000), av = Math.abs(R.len / 1000 - o.km) / o.km; R.b = av + .3 * (R.varv - 1) + Math.max(0, del - .45); if (av < (R.len / 1000 < o.km ? .2 : .3) && del < .62) via.push(R) } } return true };
     // Ett varv går först. Flera varv är reserv, bara när ingen slinga passar på ett.
     if (!await prova(false, 9)) return; if (!via.length && !await prova(true, 1)) return; costs(o);
-    via.sort((a, b) => a.b - b.b); const olika = []; for (const R of via) if (olika.length < 3 && !olika.some(Q => Q.slinga === R.slinga || same(R, Q) > .75)) olika.push(R);
+    if (o.feel === 'nya') { const m = pick.reduce((a, R) => a + R.nytt, 0) / pick.length; for (let i = via.length; i--;) if (via[i].nytt < m) via.splice(i, 1) } via.sort((a, b) => a.b - b.b); const olika = []; for (const R of via) if (olika.length < 3 && !olika.some(Q => Q.slinga === R.slinga || same(R, Q) > .75)) olika.push(R);
     pick.splice(1, 0, ...olika); routes = pick; hist = []; postMessage({ t: 'routes', job: o.job, routes: pick.map(send) });
   } catch (e) { postMessage({ t: 'fel', job: o.job, text: typeof e === 'string' ? e : 'Något gick fel, försök igen', detail: '' + (e && e.stack || e) }) }
 };

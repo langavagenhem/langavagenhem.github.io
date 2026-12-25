@@ -1,5 +1,5 @@
 {
-const V='99',$=i=>document.getElementById(i),B=document.body.classList;
+const V='100',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -13,7 +13,7 @@ const kv={async get(k){const v=await las_(k),n=await nyckel;if(v&&v.iv&&v.c){if(
 if(top!==self)throw document.body.textContent='';
 const W={feel:[['land','i naturen'],['vatten','längs vattnet'],['grus','på grus'],['asfalt','på asfalt'],['backigt','med backar'],['upplyst','där det är upplyst'],['skog','i skogen'],['tyst','där det är tyst'],['led','längs leder']]};
 // Sex val som gör skillnad. Ritade på samma rutnät som övriga ikoner.
-const TYPER=[['grus','Grus','<g fill="currentColor" stroke="none"><circle cx="12" cy="7.800" r="2"/><circle cx="6.600" cy="16" r="2"/><circle cx="17.400" cy="16" r="2"/></g>'],['land','Natur','<path d="M12 4l5.800 11H6.200zM12 15v5"/>'],['vatten','Vatten','<path d="M2.600 9.500q2.350-3.200 4.700 0t4.700 0 4.700 0 4.700 0M2.600 15.700q2.350-3.200 4.700 0t4.700 0 4.700 0 4.700 0"/>'],['asfalt','Asfalt','<path d="M3.200 6.800h17.600M3.200 17.200h17.600M5 12h4M15 12h4"/>'],['backigt','Backigt','<path d="M4.200 19.500H19.800V9z"/><path d="M4.200 13.600L15.200 6.200"/>'],['upplyst','Upplyst','<path d="M9.300 16.500v-1.700a6 6 0 1 1 5.400 0v1.700zM10 20.300h4"/>']];
+const TYPER=[['grus','Grus','<g fill="currentColor" stroke="none"><circle cx="12" cy="7.800" r="2"/><circle cx="6.600" cy="16" r="2"/><circle cx="17.400" cy="16" r="2"/></g>'],['land','Natur','<path d="M12 4l5.800 11H6.200zM12 15v5"/>'],['vatten','Vatten','<path d="M2.600 9.500q2.350-3.200 4.700 0t4.700 0 4.700 0 4.700 0M2.600 15.700q2.350-3.200 4.700 0t4.700 0 4.700 0 4.700 0"/>'],['asfalt','Asfalt','<path d="M3.200 6.800h17.600M3.200 17.200h17.600M5 12h4M15 12h4"/>'],['backigt','Backigt','<path d="M4.200 19.500H19.800V9z"/><path d="M4.200 13.600L15.200 6.200"/>'],['nya','Nya gator','<path d="M6 20.500V4.500h11.500l-2.800 4 2.800 4H6"/>']];
 const ikon=(k,w=18,sw=2)=>`<svg class="ik" viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TYPER.find(t=>t[0]===k)[2]}</svg>`;
 const DROPPE='<svg viewBox="0 0 24 24"><path d="M12 3.400c2.600 3.700 5 6.500 5 9.700a5 5 0 0 1-10 0c0-3.200 2.400-6 5-9.700z" fill="#fff"/></svg>';
 const word=(k,v)=>(W[k].find(x=>x[0]==v)||W[k][0])[1],num=k=>k.toFixed(1).replace('.',',')+' km';
@@ -167,7 +167,7 @@ function prickar(){const z=tyZ=map.getZoom(),S=map.getSource('typ');if(!S)return
  S.setData({type:'FeatureCollection',features:F.map((c,g)=>({type:'Feature',properties:{g},geometry:{type:'MultiPoint',coordinates:c}}))})}
 const TAT=1.5;
 function rita(R,anim){const me_=++ritar,S=map.getSource('rt');if(!R){sistRitad=null;S.setData(empty);tyD=[];map.getSource('ty').setData(empty);prickar();return}
- const ny=anim&&!lugnt.matches&&sistRitad!==R.line&&!document.hidden;sistRitad=R.line;if(nyttPa&&!R.ut)nyttFor(R);strack(ny?0:1);underlag(R);S.setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:R.line}});if(!ny)return;
+ const ny=anim&&!lugnt.matches&&sistRitad!==R.line&&!document.hidden;sistRitad=R.line;if(nyttVal()&&!R.ut)nyttFor(R);strack(ny?0:1);underlag(R);S.setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:R.line}});if(!ny)return;
  const D=1000;let t0=0;const steg=t=>{if(me_!==ritar)return;t0=t0||t+90;const x=Math.max(0,Math.min(1,(t-t0)/D)),e=x<.5?4*x**3:1-(2-2*x)**3/2;strack(x>=1?1:Math.max(.0001,Math.min(.9999,e)));if(x<1)requestAnimationFrame(steg)};requestAnimationFrame(steg)}
 function draw(f){
  const R=routes[cur];$('go').disabled=!R;for(const i of ['save','gpx'])$(i).style.visibility=R?'':'hidden';for(const i of ['flip'])$(i).style.display=R?'':'none';
@@ -217,10 +217,10 @@ async function vader(p){if(!p)return;radar(p).then(hamtaRegn);const k=p[1].toFix
 const natt=t=>!!VD&&!VD.upp.some((u,i)=>t>=u&&t<=VD.ner[i]),morkt=R=>natt(Date.now())||natt(Date.now()+R.km*3e5);
 // 1 = motvind ut och medvind hem, -1 = tvärtom
 const medvind=(R,fran=VD.fran)=>{const c=langs(R),T=c[c.length-1];let a=0;for(let i=1;i<c.length;i++){const p=R.line[i-1],q=R.line[i],h=Math.atan2((q[0]-p[0])*Math.cos(p[1]*Math.PI/180),q[1]-p[1]);a+=(c[i]-c[i-1])*Math.cos(h-fran*Math.PI/180)*(c[i]<T/2?1:-1)}return a/T};
-const VAL={vatten:['water','mest vatten'],tyst:['quiet','lugnast'],upplyst:['lit','mest upplyst'],land:['natur','mest natur'],skog:['skog','mest skog'],led:['led','mest led'],grus:['soft','mest grus'],asfalt:['hart','mest asfalt'],backigt:['kup','mest backar']};
+const VAL={vatten:['water','mest vatten'],tyst:['quiet','lugnast'],nya:['nytt','mest nytt'],land:['natur','mest natur'],skog:['skog','mest skog'],led:['led','mest led'],grus:['soft','mest grus'],asfalt:['hart','mest asfalt'],backigt:['kup','mest backar']};
 function basta(L){const [f,ord]=VAL[sel.feel]||VAL.land,blast=VD&&VD.v>=3.4,topp=k=>Math.max(...L.map(R=>R[k]||0));for(const R of L){R.hart=1-R.soft;R.kup=R.h?Math.min(1.5,R.h.upp/R.km/8):0}
- L.forEach((R,i)=>{let a=0;if(blast){a=medvind(R);if(a<-.05){vand(R);worker.postMessage({t:'flip',r:i});a=-a}}const m=morkt(R),S=[];if(R.delar)S.push(utanKm(R.slinga));if(R[f]>.25&&R[f]===topp(f))S.push(ord);if(m&&R.lit>.4&&R.lit===topp('lit')&&!S.includes('mest upplyst'))S.push('mest upplyst');if(a>.2)S.push('medvind hem');if(keys.length&&sel.streets==='nya'&&R.fresh>.7)0;R.skal=S.slice(0,2);
-  R.po=(R[f]||0)+(blast?a*.4*Math.min(1,VD.v/8):0)+(m?(R.lit||0)*.5:0)+(keys.length?(R.fresh||0)*.3:0)-Math.abs(R.km-sel.km)/sel.km*1.2+(R.delar?.1:0)-(R.varv>1?1:0)-(1-(R.quiet??1))*.6});
+ L.forEach((R,i)=>{let a=0;if(blast){a=medvind(R);if(a<-.05){vand(R);worker.postMessage({t:'flip',r:i});a=-a}}const m=morkt(R),S=[];if(R.delar)S.push(utanKm(R.slinga));if(R[f]>.25&&R[f]===topp(f))S.push(ord);if(a>.2)S.push('medvind hem');if(keys.length&&sel.streets==='nya'&&R.fresh>.7)0;R.skal=S.slice(0,2);
+  R.po=(R[f]||0)+(blast?a*.4*Math.min(1,VD.v/8):0)+(keys.length?(R.fresh||0)*.3:0)-Math.abs(R.km-sel.km)/sel.km*1.2+(R.delar?.1:0)-(R.varv>1?1:0)-(1-(R.quiet??1))*.6});
  const o=L.map((_,i)=>i).sort((a,b)=>L[b].po-L[a].po).slice(0,8);worker.postMessage({t:'ordna',o});return o.map(i=>L[i])}
 // Prickar längs rundan visar var man kan ta tag
 function grepp(){const R=routes[cur];if(!R||!editing)return;const c=langs(R),T=c[c.length-1],n=Math.max(5,Math.min(9,Math.round(T/1.2)));for(let i=1;i<n;i++){const j=c.findIndex(x=>x>=T*i/n),f=(T*i/n-c[j-1])/((c[j]-c[j-1])||1),a=R.line[j-1],b=R.line[j];marks.push(new maplibregl.Marker({subpixelPositioning:true,element:el('grepp')}).setLngLat([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]).addTo(map))}}
@@ -430,11 +430,11 @@ const Nat={w:null,n:0,V:new Map(),har:null,kor:null,senast:0,
  synk(){return this.kor||(this.kor=this.synka().catch(e=>console.log('nät',''+e)).finally(()=>this.kor=null))},
  async synka(){if(!this.har)this.har=new Set(await this.fraga({op:'in',s:await kv.get('nat')}));const finns=new Set(logg.map(s=>s.at)),bort=[...this.har].filter(a=>!finns.has(a));let nytt=bort.length;if(bort.length){await this.fraga({op:'bort',L:bort});for(const a of bort)this.har.delete(a)}
   const L=logg.filter(s=>!this.har.has(s.at)&&(s.p&&s.p.length||s.l&&s.l.length>1));for(let i=0;i<L.length;i+=10){while(running||document.hidden)await new Promise(r=>setTimeout(r,1500));const D=L.slice(i,i+10);await this.fraga({op:'lagg',L:D.map(s=>[s.at,s.p&&s.p.length?packaUpp(s.p):[s.l]])});for(const s of D)this.har.add(s.at);nytt++;if(gatl&&Date.now()-this.senast>900)Sprungit.karta(true,filtrera())}
-  if(nytt){for(const R of routes)delete R.ut;if(gatl)Sprungit.karta(true,filtrera());else if(nyttPa&&routes[cur])nyttFor(routes[cur]);await kv.set('nat',await this.fraga({op:'ut'}))}}};
+  if(nytt){for(const R of routes)delete R.ut;if(gatl)Sprungit.karta(true,filtrera());else if(nyttVal()&&routes[cur])nyttFor(routes[cur]);await kv.set('nat',await this.fraga({op:'ut'}))}}};
 // Växeln: det du sprungit är orange på rundan, det du inte sprungit är grått
-let nyttPa=false;const GRA=()=>mork()?'#8f8b84':'#77736c';
-async function nyttFor(R){if(R.ut||R.utV)return;R.utV=true;await Nat.synk();const u=await Nat.fraga({op:'gammalt',L:R.line});R.utV=false;R.ut=u;if(routes[cur]===R&&ready&&nyttPa){underlag(R);if(!strackP||strackP>=1)strack(1);visaMening(R)}}
-const nyaKm=R=>nyttPa&&R.ut?R.ut.reduce((a,[d,g])=>a+(g?0:d),0)*R.km:-1;
+let nyttPa=false;const nyttVal=()=>nyttPa||sel.feel==='nya';const GRA=()=>mork()?'#8f8b84':'#77736c';
+async function nyttFor(R){if(R.ut||R.utV)return;R.utV=true;await Nat.synk();const u=await Nat.fraga({op:'gammalt',L:R.line});R.utV=false;R.ut=u;if(routes[cur]===R&&ready&&nyttVal()){if(nyttPa){underlag(R);if(!strackP||strackP>=1)strack(1)}visaMening(R)}}
+const nyaKm=R=>nyttVal()&&R.ut?R.ut.reduce((a,[d,g])=>a+(g?0:d),0)*R.km:-1;
 const Sprungit={
  // Spåren som de sprangs. Fungerar överallt, även där kartan saknar gator.
  spar(L=logg){return{type:'FeatureCollection',features:L.filter(s=>s.p||s.l).map(s=>({type:'Feature',properties:{at:s.at,km:s.km},geometry:{type:'MultiLineString',coordinates:s.p?packaUpp(s.p):[s.l]}}))}},
@@ -660,7 +660,7 @@ const visaKarta=()=>B.remove('start');map.once('load',visaKarta);setTimeout(visa
  if(!keys){try{keys=JSON.parse(localStorage.getItem('run.keys'))||[];sel=Object.assign(sel,JSON.parse(localStorage.getItem('run.sel')))}catch{keys=keys||[]}if(keys.length)kv.set('keys',keys)}try{localStorage.removeItem('run.keys');localStorage.removeItem('run.sel')}catch{}
  if(st&&st.sel)sel=Object.assign(sel,st.sel,{streets:'nya',pass:'lugnt'});if(!TYPER.some(t=>t[0]===sel.feel)||st&&+st.v<45)sel.feel='grus';sel.km=Math.max(KMIN,Math.min(KMAX,Math.round(+sel.km||10)));showSel();step=st&&st.running&&Date.now()-st.running<6*36e5?0:1;
  keys=keys||[];gamla();if(st&&st.routes&&st.routes.length){routes=st.routes;for(const R of routes){delete R.ut;delete R.utV}cur=Math.min(st.cur||0,routes.length-1);start=st.start;manual=st.manual;if(st.running&&Date.now()-st.running<6*36e5){mode(st.running);gjort=await kv.get('gjort')||0;{const q=await kv.get('spar');if(q){spar=q.p||[];sprunget=q.s||0;ank=spar.length?q.a:null}}fixT=Math.max(running,await kv.get('fixT')||0);stoppad=st.stoppad||0;awake()}if(stoppad)pausa(stoppad);if((st.v!==V||Date.now()-(st.at||0)>72e5)&&!running&&start&&routes[cur]&&!routes[cur].ed&&isSaved(routes[cur])<0){reserv=routes;routes=[];ask();to(1)}else{to(running&&!stoppad?0:1);draw(!running);if(running)follow(true);restore()}}else{draw();skelett();letar();to(1);setTimeout(()=>{if(!start&&!busy)say('Hämtar din plats')},4000)}
- nyast();setTimeout(async()=>{if(nyttPa&&routes[cur])nyttFor(routes[cur]);await ytorOm();if(logg.length){Nat.synk();orter().catch(()=>{})}},2500);
+ nyast();setTimeout(async()=>{if(nyttVal()&&routes[cur])nyttFor(routes[cur]);await ytorOm();if(logg.length){Nat.synk();orter().catch(()=>{})}},2500);
  locate();setTimeout(()=>{if(!start){guess=true;from([16.3665,56.664])}},12000);
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
 })();
@@ -848,9 +848,8 @@ function mening(R){const S=x=>x?x[0].toUpperCase()+x.slice(1)+'.':'',km_=x=>Math
  if(bort&&bort!==namn)a='ut mot '+bort+(hem?' och hem '+hemat:' och tillbaka');else if(bort&&hem)a='hem '+hemat;else a=forbi();
  // En sak, den som påverkar rundan mest
  const nu=Date.now(),d1=natt(nu+R.km*takt()*1e3),B=backe(R),vag=R.quiet===undefined?0:(1-R.quiet)*R.km;let b='';
- // Vädret är detsamma för alla rundor och hör till molnknappen. Belysning nämns bara när rundorna skiljer sig åt.
- if(d1&&R.lit>=.7&&routes.some(x=>x.lit<.5))b='upplyst i mörkret';
- else if(B&&B.upp>=25)b='längsta backen kommer '+(B.km<.6?'direkt':'efter '+km_(B.km));
+ // Vädret är detsamma för alla rundor och hör till molnknappen.
+ if(B&&B.upp>=25)b='längsta backen kommer '+(B.km<.6?'direkt':'efter '+km_(B.km));
  else if(vag>=1.5)b=Math.round(vag)+'\u00a0km nära större väg';
  return[S(a),S(b)].filter(Boolean).join(' ')}
 let menT='';function visaMening(R){let t='';if(R)try{const n=nyaKm(R);t=n<0?mening(R):n<.1?'Du har sprungit allt förut.':n>R.km-.1?'Allt är nytt för dig.':num(n)+' är nytt för dig.'}catch(e){console.log('mening',''+e)}if(t===menT&&(menH||!t))return;const forst=!menT;menT=t;const p=$('men').firstChild;p.textContent=t;menH=t?p.offsetHeight:0;S.style.setProperty('--mh',menH+'px');if(!forst&&t)rors(p,[{opacity:.2},{opacity:1}],{duration:380});if(!running&&!valjer&&!regnar&&!S.dataset.haller&&step&&step<3)put(stops()[step],true)}
