@@ -172,7 +172,7 @@ let hist = [], last = null, job = 0;
 const rutM = new Map();
 async function rut(k) { if (!rutM.has(k)) { if (rutM.size > 14) rutM.delete(rutM.keys().next().value); rutM.set(k, dfil(k + '.json').then(r => r.json()).catch(() => [])) } return rutM.get(k) }
 // Underlaget längs ett spår. Varje bit av spåret läggs på den väg som passar bäst, med motstånd mot att hoppa mellan vägar, så att gångvägen bredvid inte räknas också.
-async function ytan(S) {
+async function ytan(S, spar) {
   if (!index) index = new Set(await (await dfil('index.json')).json()); const M = [0, 0, 0, 0, 0, 0, 0], Q = S.find(q => q.length > 1); if (!Q) return M;
   const kx = 111585 * Math.cos(Q[0][1] * Math.PI / 180), ky = 111335, C = 24, P = [], H = new Map(), rutor = new Set(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const q of S) for (let i = 1, ny = true; i < q.length; i++) {
@@ -184,16 +184,86 @@ async function ytan(S) {
       const U = x / 1e6 * kx, Z = y / 1e6 * ky; x += g[i]; y += g[i + 1]; const X = x / 1e6 * kx, Y = y / 1e6 * ky; if (Math.max(U, X) < x0 - 22 || Math.min(U, X) > x1 + 22 || Math.max(Z, Y) < y0 - 22 || Math.min(Z, Y) > y1 + 22) continue;
       const dx = X - U, dy = Y - Z, L = Math.hypot(dx, dy); if (!L) continue; const sedd = new Set();
       for (let t = 0, n = Math.ceil(L / C); t <= n; t++) { const cx = Math.floor((U + dx * t / n) / C), cy = Math.floor((Z + dy * t / n) / C); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) sedd.add((cx + a) * 1e7 + cy + b) }
-      for (const c of sedd) for (const p of H.get(c) || []) { const q = P[p], t = Math.max(0, Math.min(1, ((q.x - U) * dx + (q.y - Z) * dy) / L / L)), d = Math.hypot(U + dx * t - q.x, Z + dy * t - q.y); if (d > 22) continue; const k = (d / 8) ** 2 + 2.5 * (1 - Math.abs(q.a * dx + q.b * dy) / L), f = q.k.get(g); if (f === undefined || k < f) q.k.set(g, k) }
+      for (const c of sedd) for (const p of H.get(c) || []) { const q = P[p], t = Math.max(0, Math.min(1, ((q.x - U) * dx + (q.y - Z) * dy) / L / L)), d = Math.hypot(U + dx * t - q.x, Z + dy * t - q.y); if (d > 22) continue; const k = (d / 8) ** 2 + 2.5 * (1 - Math.abs(q.a * dx + q.b * dy) / L), f = q.k.get(g); if (f === undefined || k < f) { q.k.set(g, k); if (spar) (q.w || (q.w = new Map())).set(g, [U + dx * t, Z + dy * t]) } }
     }
   }
   // Bästa kedjan av vägar genom hela spåret
-  let F = null; const B = []; const slut = i => { if (!F) return; let g = null, b = 1e18; for (const [k, v] of F) if (v < b) { b = v; g = k } for (; i >= 0 && g; i--) { const q = P[i]; M[0] += q.l; [SOFT, NATUR, WATER, SKOG, LED, STAD].forEach((f, n) => { if (g[1] & f) M[n + 1] += q.l }); g = B[i].get(g) } };
+  let F = null; const B = []; const slut = i => { if (!F) return; let g = null, b = 1e18; for (const [k, v] of F) if (v < b) { b = v; g = k } for (; i >= 0 && g; i--) { const q = P[i]; if (spar) q.r = q.w.get(g); M[0] += q.l; [SOFT, NATUR, WATER, SKOG, LED, STAD].forEach((f, n) => { if (g[1] & f) M[n + 1] += q.l }); g = B[i].get(g) } };
   P.forEach((q, i) => {
     if (q.ny || !q.k.size) { slut(i - 1); F = null } let mb = 1e18, mg = null; if (F) for (const [g, v] of F) if (v < mb) { mb = v; mg = g }
     const N = new Map(), T = new Map(); for (const [g, k] of q.k) { const s = F && F.get(g); if (!F) { N.set(g, k); T.set(g, null) } else if (s !== undefined && s <= mb + 6) { N.set(g, s + k); T.set(g, g) } else { N.set(g, mb + 6 + k); T.set(g, mg) } }
     B.push(T); if (N.size) F = N
-  }); slut(P.length - 1); return M.map(Math.round)
+  }); slut(P.length - 1);
+  if (spar) { spar.lat = Math.round(Q[0][1] / 2) * 2; const f = nplan(spar.lat) / kx, g = NK / ky; let V = null; for (const q of P) { if (q.ny) spar.push(V = []); const r = q.r || [q.x, q.y]; V.push([r[0] * f, r[1] * g]) } }
+  return M.map(Math.round)
+}
+// Nätet av allt du sprungit. Varje spår läggs på nätet punkt för punkt: finns där redan en väg följs den, annars byggs en ny. Därför hänger varje runda alltid ihop, och gångväg och körbana bredvid varandra blir ett streck.
+const NAT = { x: [], y: [], a: [], b: [], v: [], f: [], g: [], H: new Map(), K: new Map(), E: [], R: new Map() }, NK = 111335, NC = 24, ncell = (x, y) => Math.floor(x / NC) * 1e7 + Math.floor(y / NC);
+// Meter i ett plan som är rätt för latituden inom varje område. Områdena ligger långt isär och möts aldrig.
+const nplan = lat => 111585 * Math.cos((Math.round(lat / 2) * 2) * Math.PI / 180);
+function nnod(x, y, a, b, f) { const N = NAT, i = N.x.length; N.x.push(x); N.y.push(y); N.a.push(a * a - b * b); N.b.push(2 * a * b); N.v.push(1); N.g.push([]); N.f.push(f); const k = ncell(x, y), h = N.H.get(k); h ? h.push(i) : N.H.set(k, [i]); return i }
+function nkant(i, j) { const N = NAT, k = i < j ? i * 4194304 + j : j * 4194304 + i; let e = N.K.get(k); if (e === undefined) { e = N.E.length; N.E.push([i, j]); N.K.set(k, e); N.g[i].push([j, e]); N.g[j].push([i, e]) } return e }
+// Kortaste vägen längs nätet mellan två noder som ligger nära varandra
+function nvag(i, j, max) { const N = NAT, D = new Map([[i, 0]]), F = new Map(), Q = [i]; while (Q.length) { let m = 0; for (let q = 1; q < Q.length; q++) if (D.get(Q[q]) < D.get(Q[m])) m = q; const u = Q.splice(m, 1)[0], d = D.get(u); if (u === j) { const V = []; let c = j; while (c !== i) { const [p, e] = F.get(c); V.push(e); c = p } return V } for (const [w, e] of N.g[u]) { const l = d + Math.hypot(N.x[w] - N.x[u], N.y[w] - N.y[u]); if (l <= max && l < (D.get(w) ?? 1e9)) { if (!D.has(w)) Q.push(w); D.set(w, l); F.set(w, [u, e]) } } } return null }
+function nlagg(at, S, lat0) {
+  const N = NAT, ut = new Set(), f = lat0;
+  for (const P of S) { let nu = -1;
+    for (let i = 0; i < P.length; i++) {
+      const [x, y] = P[i], p = P[Math.max(0, i - 1)], q = P[Math.min(P.length - 1, i + 1)], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, a = (q[0] - p[0]) / L, b = (q[1] - p[1]) / L, ca = a * a - b * b, cb = 2 * a * b;
+      let bast = -1, m = 1e9; const cx = Math.floor(x / NC), cy = Math.floor(y / NC), gr = nu >= 0 ? N.g[nu] : [];
+      for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (const n of N.H.get((cx + u) * 1e7 + cy + v) || []) {
+        if (N.f[n] !== f) continue; const d = Math.hypot(N.x[n] - x, N.y[n] - y); if (d > 19) continue; const l = Math.hypot(N.a[n], N.b[n]) || 1, c = (N.a[n] * ca + N.b[n] * cb) / l; if (c < .2 && d > 9 && N.g[n].length < 3) continue;
+        const k = d + 4 * (1 - c) - (n === nu ? 3 : gr.some(z => z[0] === n) ? 5 : 0); if (k < m) { m = k; bast = n }
+      }
+      if (bast < 0) bast = nnod(x, y, a, b, f); else if (bast !== nu) { N.a[bast] += ca; N.b[bast] += cb; const w = Math.min(12, ++N.v[bast]), t = (x - N.x[bast]) * -b + (y - N.y[bast]) * a; if (N.g[bast].length < 3) { const fk = ncell(N.x[bast], N.y[bast]); N.x[bast] -= b * t / w; N.y[bast] += a * t / w; const nk = ncell(N.x[bast], N.y[bast]); if (nk !== fk) { const h = N.H.get(fk); h.splice(h.indexOf(bast), 1); const z = N.H.get(nk); z ? z.push(bast) : N.H.set(nk, [bast]) } } }
+      if (nu >= 0 && bast !== nu) { const d = Math.hypot(N.x[bast] - N.x[nu], N.y[bast] - N.y[nu]), V = nvag(nu, bast, d * 1.35 + 14); if (V) for (const e of V) ut.add(e); else ut.add(nkant(nu, bast)) }
+      nu = bast
+    }
+  }
+  N.R.set(at, Int32Array.from(ut).sort())
+}
+// Linjerna för ett urval: antal pass per bit, utjämnat längs varje sträcka, och mjuka kurvor
+function nrita(ids) {
+  const N = NAT, n = new Int32Array(N.E.length); for (const at of ids) { const R = N.R.get(at); if (R) for (const e of R) n[e]++ }
+  const G = new Map(); N.E.forEach(([i, j], e) => { if (!n[e]) return; (G.get(i) || G.set(i, []).get(i)).push([j, e]); (G.get(j) || G.set(j, []).get(j)).push([i, e]) });
+  const D = (i, j) => Math.hypot(N.x[i] - N.x[j], N.y[i] - N.y[j]), bort = new Set(), gr = i => G.get(i).filter(z => !bort.has(z[1])), kedja = (i, z, sedd) => { const V = [i], E = []; let [j, e] = z; for (;;) { V.push(j); E.push(e); sedd.add(e); const g = gr(j); if (g.length !== 2) break; const m = g[0][1] === e ? g[1] : g[0]; if (sedd.has(m[1])) break; [j, e] = m } return [V, E] };
+  // Stumpar, små öglor och stegpinnar som bara är brus i spåren tas bort. Varje ände av en runda får finnas kvar om den är längre än så.
+  for (let varv = 0; varv < 2; varv++) { const S = new Set(); for (const i of [...G.keys()]) { const g = gr(i); if (g.length < 3) continue; for (const z of g) { if (S.has(z[1])) continue; const [V, E] = kedja(i, z, S), s = V[V.length - 1], l = V.reduce((a, v, k) => k ? a + D(V[k - 1], v) : 0, 0), slut = gr(s).length;
+    if (slut === 1 && l < 38) E.forEach(e => bort.add(e)); else if (slut > 2 && l < 90) { const mx = Math.max(...E.map(e => n[e])), medel = L => L.reduce((a, e) => a + n[e], 0) / L.length, me = medel(E); E.forEach(e => bort.add(e)); const M = kort(i, s, l * 1.6 + 12); if (!M || medel(M) < me) E.forEach(e => bort.delete(e)); else M.forEach(e => n[e] = Math.max(n[e], mx)) } } } }
+  function kort(i, j, max) { const d = new Map([[i, 0]]), F = new Map(), Q = [i]; while (Q.length) { Q.sort((a, b) => d.get(b) - d.get(a)); const u = Q.pop(); if (u === j) { const V = []; let c = j; while (c !== i) { const [p, e] = F.get(c); V.push(e); c = p } return V } for (const [w, e] of gr(u)) { const l = d.get(u) + D(u, w); if (l <= max && l < (d.get(w) ?? 1e9)) { if (!d.has(w)) Q.push(w); d.set(w, l); F.set(w, [u, e]) } } } return null }
+  const S = new Set(), K = []; const ta = i => { for (const z of gr(i)) if (!S.has(z[1])) K.push(kedja(i, z, S)) }; for (const i of G.keys()) if (gr(i).length !== 2) ta(i); for (const i of G.keys()) ta(i);
+  // Knutpunkter flyttas inte, resten slätas ut
+  const F = []; let max = 0; const niva = v => Math.round(Math.log(v) / Math.log(1.18));
+  for (const [V, E] of K) {
+    let P = V.map(i => [N.x[i], N.y[i]]); const ring = V[0] === V[V.length - 1]; for (let r = 0; r < 2; r++) P = P.map((p, i) => i && i < P.length - 1 ? [p[0] * .5 + (P[i - 1][0] + P[i + 1][0]) * .25, p[1] * .5 + (P[i - 1][1] + P[i + 1][1]) * .25] : p);
+    const c = E.map((_, i) => { const w = E.slice(Math.max(0, i - 4), i + 5).map(e => n[e]).sort((a, b) => a - b); return w[w.length >> 1] }); for (const v of c) if (v > max) max = v;
+    const kx = nplan(N.f[V[0]]), ge = p => [+(p[0] / kx).toFixed(6), +(p[1] / NK).toFixed(6)]; let a = 0;
+    for (let i = 1; i <= c.length; i++) if (i === c.length || niva(c[i]) !== niva(c[a])) { const q = P.slice(a, i + 1), m = c.slice(a, i).sort((x, y) => x - y)[(i - a) >> 1]; let l = 0; for (let t = 1; t < q.length; t++) l += Math.hypot(q[t][0] - q[t - 1][0], q[t][1] - q[t - 1][1]); F.push({ type: 'Feature', properties: { n: m, km: l / 1e3 }, geometry: { type: 'LineString', coordinates: q.map(ge) } }); a = i }
+  }
+  const O = F.slice().sort((a, b) => a.properties.n - b.properties.n), T = O.reduce((a, f) => a + f.properties.km, 0), kv = q => { let s = 0; for (const f of O) { s += f.properties.km; if (s >= T * q) return f.properties.n } return 1 };
+  return { geo: { type: 'FeatureCollection', features: F }, max, steg: [1, kv(.45), kv(.82), max] }
+}
+// Ett spår görs om till punkter var tionde meter, på den väg det hör till när kartan har den
+async function nspar(S) { const ut = []; await ytan(S, ut); return ut }
+let nlev = null;
+function nlevande() { if (nlev) return nlev; const N = NAT; nlev = new Uint8Array(N.x.length); for (const R of N.R.values()) for (const e of R) { nlev[N.E[e][0]] = 1; nlev[N.E[e][1]] = 1 } return nlev }
+// Vilka delar av en runda som redan är sprungna, som andelar av längden
+function ngammalt(L) {
+  const N = NAT, l = nlevande(), f = Math.round(L[0][1] / 2) * 2, kx = nplan(f), B = []; let T = 0;
+  for (let i = 1; i < L.length; i++) { const u = L[i - 1][0] * kx, v = L[i - 1][1] * NK, X = L[i][0] * kx - u, Y = L[i][1] * NK - v, d = Math.hypot(X, Y); if (!d) continue; const n = Math.max(1, Math.round(d / 10)), a = X / d, b = Y / d, ca = a * a - b * b, cb = 2 * a * b;
+    for (let t = 0; t < n; t++) { const x = u + X * (t + .5) / n, y = v + Y * (t + .5) / n, cx = Math.floor(x / NC), cy = Math.floor(y / NC); let g = 0; for (let p = -1; p < 2 && !g; p++) for (let q = -1; q < 2 && !g; q++) for (const m of N.H.get((cx + p) * 1e7 + cy + q) || []) { if (!l[m] || N.f[m] !== f) continue; const D = Math.hypot(N.x[m] - x, N.y[m] - y); if (D < 9 || D < 20 && (N.a[m] * ca + N.b[m] * cb) / (Math.hypot(N.a[m], N.b[m]) || 1) > .3) { g = 1; break } } const s = B[B.length - 1]; if (s && s[1] === g) s[0] += d / n; else B.push([d / n, g]); T += d / n } }
+  for (; B.length > 1;) { let i = 0; for (let k = 1; k < B.length; k++) if (B[k][0] < B[i][0]) i = k; if (B[i][0] >= 60) break; const a = B[i - 1], c = B[i + 1]; if (a && c) B.splice(i - 1, 3, [a[0] + B[i][0] + c[0], a[1]]); else if (a) B.splice(i - 1, 2, [a[0] + B[i][0], a[1]]); else B.splice(0, 2, [c[0] + B[0][0], c[1]]) }
+  return B.map(([d, g]) => [d / (T || 1), g])
+}
+const nut = () => { const N = NAT, d = L => { let f = 0; return Array.from(L, v => { const r = v - f; f = v; return r }) }, r = v => Math.round(v * 10); return JSON.stringify({ v: 1, x: d(N.x.map(r)), y: d(N.y.map(r)), a: N.a.map(r), b: N.b.map(r), n: N.v, f: N.f, E: d(N.E.flat()), R: [...N.R].map(([k, R]) => [k, d(R)]) }) };
+function nin(t) { const N = NAT, o = JSON.parse(t), s = L => { let f = 0; return L.map(v => f += v) }; if (o.v !== 1) return; N.f = o.f; N.a = o.a.map(v => v / 10); N.b = o.b.map(v => v / 10); N.v = o.n; N.x = s(o.x).map(v => v / 10); N.y = s(o.y).map(v => v / 10); N.g = N.x.map(() => []); N.H.clear(); N.x.forEach((x, i) => { const k = ncell(x, N.y[i]), h = N.H.get(k); h ? h.push(i) : N.H.set(k, [i]) }); const E = s(o.E); N.E = []; N.K.clear(); for (let i = 0; i < E.length; i += 2) nkant(E[i], E[i + 1]); N.R = new Map(o.R.map(([k, R]) => [k, Int32Array.from(s(R))])); nlev = null }
+async function natet(o) {
+  if (o.op === 'in') { if (o.s) try { nin(o.s) } catch { } return [...NAT.R.keys()] }
+  if (o.op === 'lagg') { for (const [at, S] of o.L) { const P = await nspar(S); nlagg(at, P, P.lat) } nlev = null; return 1 }
+  if (o.op === 'bort') { for (const at of o.L) NAT.R.delete(at); nlev = null; return 1 }
+  if (o.op === 'visa') return nrita(o.L);
+  if (o.op === 'gammalt') return ngammalt(o.L);
+  if (o.op === 'ut') return nut()
 }
 async function stigar(T) {
   if (!index) index = new Set(await (await dfil('index.json')).json()); const ut = [], ytor = [];
@@ -215,6 +285,7 @@ async function stigar(T) {
   for (let i = 0; i < T.length; i++) ytor[i] = await ytan(T[i]); return { K: ut.map(k => [...k]), Y: ytor }
 }
 onmessage = async ({ data: o }) => {
+  if (o.t === 'nat') { let r = null; try { r = await natet(o) } catch (e) { console.log('nät', '' + (e && e.stack || e)) } postMessage({ id: o.id, r }); return }
   if (o.t === 'ytor') { let Y = null; try { Y = []; for (const S of o.T) Y.push(await ytan(S)) } catch (e) { Y = null } postMessage({ t: 'ytor', Y }); return }
   if (o.t === 'stigar') { let r; try { r = await stigar(o.T) } catch (e) { r = { K: o.T.map(() => []), Y: [] } } postMessage({ t: 'stigar', ...r }); return }
   try {
