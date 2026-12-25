@@ -300,8 +300,8 @@ async function stigar(T) {
 const iomr = (x, y, g) => { let r = false; for (const q of g) for (let i = 1; i < q.length; i++) { const a = q[i - 1], b = q[i]; if ((b[1] > y) !== (a[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) r = !r } return r };
 async function omrade(o, me) {
   const g = o.omr.g, V = g.flat(), max = Math.max(...V.map(p => D2(p, [o.lon, o.lat]))); await load(o.lon, o.lat, o.km, Math.min(max + .3, 14)); if (me !== job) return null; costs(o);
-  const s = snapStart(o.lon * KX, o.lat * KY); if (s < 0) throw 'Hittar ingen väg här'; const { X, Y, A, B, L, K, F } = G, inne = new Uint8Array(G.m), mal = [], T = o.km * 1000;
-  for (let e = 0; e < G.m; e++) { inne[e] = iomr((X[A[e]] + X[B[e]]) / 2 / KX, (Y[A[e]] + Y[B[e]]) / 2 / KY, g) ? 1 : 0; if (!inne[e]) C[e] *= 1.7; else if (!G.old[e]) { C[e] *= .8; if (K[e] !== 8 && K[e] !== 14 && L[e] > 8 && G.comp[A[e]] === G.comp[s] && !UND[e]) mal.push(e) } }
+  const s = snapStart(o.lon * KX, o.lat * KY); if (s < 0) throw 'Hittar ingen väg här'; const { X, Y, A, B, L, K, F } = G, inne = new Uint8Array(G.m), mal = [], T = o.km * 1000, nya = o.feel === 'nya';
+  for (let e = 0; e < G.m; e++) { inne[e] = iomr((X[A[e]] + X[B[e]]) / 2 / KX, (Y[A[e]] + Y[B[e]]) / 2 / KY, g) ? 1 : 0; if (!inne[e]) C[e] *= 1.7; else if (!nya || !G.old[e]) { C[e] *= .8; if (K[e] !== 8 && K[e] !== 14 && L[e] > 8 && G.comp[A[e]] === G.comp[s] && !UND[e]) mal.push(e) } }
   if (mal.length < 4) return [];
   let fro = 11; const slump = () => (fro = (fro * 16807) % 2147483647) / 2147483647, all = [], bana = Math.sqrt(mal.reduce((a, e) => a + L[e], 0) / 1000) * 260;
   for (let t = 0; t < 64; t++) {
@@ -313,7 +313,7 @@ async function omrade(o, me) {
       const mx = P.reduce((a, p) => a + X[p], 0) / P.length, my = P.reduce((a, p) => a + Y[p], 0) / P.length, v0 = Math.atan2(Y[s] - my, X[s] - mx), v = p => { let a = Math.atan2(Y[p] - my, X[p] - mx) - v0; while (a < 0) a += 2 * Math.PI; return a }; P.sort((a, b) => v(a) - v(b)); if (t % 2) P.reverse();
       const R = through([s, ...P, s]); if (!R || !R.es.length) break; R.off = Math.abs(R.len - T) / T; if (!bast || R.off < bast.off) bast = R; if (R.off < .03) break; r *= Math.min(1.6, Math.max(.55, T / R.len))
     }
-    await new Promise(r => setTimeout(r)); if (me !== job) return null; if (!bast) continue; judge(bast, o); let ny = 0; for (const e of bast.seen) if (inne[e] && !G.old[e]) ny += L[e]; bast.omr = ny / 1000; bast.score = bast.off * 7 - ny / T * 6 + bast.par * 1.5 + (1 - bast.quiet) * 1.5 + bast.und * 9; all.push(bast)
+    await new Promise(r => setTimeout(r)); if (me !== job) return null; if (!bast) continue; judge(bast, o); let ny = 0, dar = 0; for (const e of bast.seen) if (inne[e]) { dar += L[e]; if (!G.old[e]) ny += L[e] } bast.omr = ny / 1000; bast.score = nya ? 0 : bast.score * .8; bast.score += bast.off * 7 - (nya ? ny : dar) / T * 6 + bast.par * 1.5 + (1 - bast.quiet) * 1.5 + bast.und * 9; all.push(bast)
   }
   return all.sort((a, b) => a.score - b.score)
 }
@@ -374,6 +374,7 @@ onmessage = async ({ data: o }) => {
     // Olika sorters rundor: runda, utdragna, extra grus och extra natur
     const plan = []; for (let i = 0; i < 14; i++) plan.push([null, i / 14, (i % 2) * .05, 1]); for (let i = 0; i < 9; i++) plan.push([null, (i + .3) / 9, 0, 1.4]);
     if (!hart(o)) { for (let i = 0; i < 9; i++) plan.push(['grus', (i + .5) / 9, .02, i % 2 ? 1.35 : 1]); for (let i = 0; i < 9; i++) plan.push(['natur', (i + .7) / 9, .02, i % 2 ? 1 : 1.35]) }
+    if (o.km > 24) { const h = plan.filter((_, i) => i % 2 === 0); plan.length = 0; plan.push(...h) }
     const run = async list => { let now; for (const [x, a, ph, lang] of list) { if (x !== now) { costs(o, x); now = x } const R = loop(s, o.km, a * 2 * Math.PI, ph, lang); if (R && R.off < .6) all.push(judge(R, o)); await new Promise(r => setTimeout(r)); if (me !== job) return false } return true };
     costs(o); if (!await run(plan)) return;
     if (!all.some(R => R.off < .1) && !await run(Array.from({ length: 28 }, (_, i) => [null, (i + .5) / 14, i < 14 ? .12 : -.1, 1]))) return;
