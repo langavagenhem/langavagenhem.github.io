@@ -1,5 +1,5 @@
 {
-const V='110',$=i=>document.getElementById(i),B=document.body.classList;
+const V='111',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -409,6 +409,12 @@ const formen=s=>{if(!s.l||s.l.length<2)return'';const k=Math.cos(s.l[0][1]*Math.
 // Rundorna du sprungit oftast, i det urval som är valt
 // Samma runda igen: spåret läggs på kartans gator och öppnas som en vanlig runda
 let startaSen=0;function springIgen(g,nu){startaSen=nu?Date.now():0;const S_=packaUpp(g.visa.p).flat();visaGator(false);start=S_[0];manual=true;guess=false;busy=true;sel.km=Math.max(KMIN,Math.min(KMAX,Math.round(g.km)));showSel();skelett();letar();to(1);worker.postMessage({t:'folj',job:++job,S:S_,lon:start[0],lat:start[1],...sel,km:g.km,vikt:null,...valda()})}
+// Rekorden i det urval som är valt. Tryck på ett så öppnas rundan.
+function rekord(L){const K=L.filter(s=>s.l&&s.l.length>1),V=K.filter(s=>s.v),mest=(A,f)=>A.reduce((b,s)=>b===null||f(s)>f(b)?s:b,null),fart=K.filter(s=>s.km>=3&&s.s/s.km>165),t=(v,e)=>v+(e?`<small> ${e}</small>`:''),R=[];
+ const ny=(n,s,v)=>{if(s)R.push([n,s,v(s)])},g0=s=>Math.round(s.v[0]);
+ ny('Längst',mest(K,s=>s.km),s=>t(komma(s.km),'km'));ny('Snabbast',mest(fart,s=>-s.s/s.km),s=>t(tempo(s.s,s.km).replace(/ .*/,''),'per km'));
+ const kall=mest(V,s=>-s.v[0]),varm=mest(V,s=>s.v[0]);if(kall&&g0(kall)!==g0(varm)){ny('Kallast',kall,s=>grader(s.v[0]));ny('Varmast',varm,s=>grader(s.v[0]))}
+ const blot=mest(V,s=>s.v[1]);if(blot&&blot.v[1]>=.1)ny('Blötast',blot,s=>t(komma(s.v[1]),'mm'));const blas=mest(V,s=>s.v[3]);if(blas&&blas.v[3]>=3)ny('Blåsigast',blas,s=>t(Math.round(s.v[3]),'m/s'));return R}
 let hlist=false,nar_g=0;function historik(rader=0){if(!PN&&!hlist&&logg.length){hlist=true;Promise.all([hladda(),orter().catch(()=>{})]).then(()=>{if(gatl&&!VA)historik(nar_g)})}const H=$('hin');H.textContent='';if(!logg.length){return}
  const L=filtrera(),kort=t=>new Date(t).toLocaleDateString('sv-SE',{day:'numeric',month:'short'}).replace('.',''),langt=t=>new Date(t).toLocaleDateString('sv-SE',{day:'numeric',month:'short',year:'numeric'}).replace('.','');
  // Staplar: årets månader, eller alla år. Tryck på en för att bara se den.
@@ -416,6 +422,7 @@ let hlist=false,nar_g=0;function historik(rader=0){if(!PN&&!hlist&&logg.length){
  const lista=FI.ord==='langst'?[...L].sort((a,b)=>b.km-a.km):FI.ord==='snabbast'?L.filter(s=>s.km>=1).sort((a,b)=>a.s/a.km-b.s/b.km):L,manader=FI.ord==='nyast',mn=s=>{const d=new Date(s.at);return d.getFullYear()*12+d.getMonth()},MS=new Map();if(manader)for(const s of L)MS.set(mn(s),(MS.get(mn(s))||0)+s.km);
  if(!lista.length){const p=document.createElement('p');p.textContent='Inga rundor';H.append(p)}
  
+ {const R=L.length>2?rekord(L):[];if(R.length>1){const h=el('mh'),D=el('rek');h.textContent='Rekord';for(const[n,s,v]of R){const b=document.createElement('button'),a=document.createElement('span'),c=document.createElement('b'),e=document.createElement('em');b.className='cell';a.textContent=n;c.innerHTML=v;const nm=hnamn(s);e.textContent=(nm?nm+', ':'')+(FI.ar?kort:langt)(s.at);b.append(a,c,e);b.onclick=()=>hvalj(hrunda(s));D.append(b)}H.append(h,D)}}
  if(L.length>1){const h=el('mh');h.className='mh lh';h.textContent='Rundor';h.append(meny('Ordning',ORD.find(x=>x[0]===FI.ord)[1],ORD,FI.ord,v=>{FI.ord=v;const y=$('body').scrollTop;gatNy(1);$('body').scrollTop=y}));H.append(h)}
  let nar_=0,forr=-1;const fler=()=>{for(const s of lista.slice(nar_,nar_+=40)){if(manader&&mn(s)!==forr){forr=mn(s);const h=el('mh'),t=new Date(s.at).toLocaleDateString('sv-SE',FI.ar?{month:'long'}:{month:'long',year:'numeric'}),k=document.createElement('span');h.textContent=t[0].toUpperCase()+t.slice(1);k.textContent=stort(MS.get(forr));h.append(k);H.append(h)}
   const r=el('hrad');r.setAttribute('role','button');if(s.l&&s.l.length>1){r.style.cursor='pointer';r.onclick=()=>hvalj(hrunda(s))}const d=formen(s);
