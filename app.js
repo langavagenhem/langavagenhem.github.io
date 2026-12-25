@@ -1,5 +1,5 @@
 {
-const V='108',$=i=>document.getElementById(i),B=document.body.classList;
+const V='109',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -699,12 +699,13 @@ let ramC=0;function steg(t){if(!kompass)return;requestAnimationFrame(steg);const
  if(!vaken&&Math.abs(d)>5)vaken=true;if(vaken){const w=2/.42,x=w*dt,e=1/(1+x+.48*x*x+.235*x*x*x),tmp=(fart-w*d)*dt;fart=(fart-w*tmp)*e;o.bearing=b+d+(-d+tmp)*e;if(Math.abs(d)<.4&&Math.abs(fart)<1.5){vaken=false;fart=0}}
  const f=me&&Date.now()-touched>8000,y=running?50:0;if(f){const c=map.unproject([innerWidth/2,(HH()-vis)/2+y]),m=dist([c.lng,c.lat],me);if(m>.0008||o.bearing!==undefined){const s=1-Math.exp(-(running?dc:dt)/.55);o.center=[c.lng+(me[0]-c.lng)*s,c.lat+(me[1]-c.lat)*s];o.offset=[0,-vis/2+y]}}
  if(o.bearing!==undefined||o.center)map.easeTo({...o,duration:0})}
-const awake=async()=>{try{if(running&&!document.hidden&&navigator.wakeLock)lock=await navigator.wakeLock.request('screen')}catch{}};
+// Skärmen hålls tänd en minut efter att du rört den. Sedan får telefonen låsa sig själv, till exempel i fickan.
+let vakenT=0,vakar=false;const somna=()=>{clearTimeout(vakenT);if(lock){lock.release().catch(()=>{});lock=null}},awake=async()=>{if(!running||document.hidden||!navigator.wakeLock)return;clearTimeout(vakenT);vakenT=setTimeout(somna,6e4);if(lock&&!lock.released||vakar)return;vakar=true;try{lock=await navigator.wakeLock.request('screen')}catch{}vakar=false;if(!running)somna()};addEventListener('pointerdown',()=>{if(running)awake()},{passive:true,capture:true});
 document.addEventListener('visibilitychange',awake);
 function follow(first){const R=routes[cur];if(kompass&&!first)return;if(!running||!R||editing||Date.now()-touched<8000&&!first)return;if(me&&(!first||R.line.some(p=>dist(p,me)<1.5))){const c=map.unproject([innerWidth/2,(HH()-vis)/2]),m=dist([c.lng,c.lat],me);if(first||m>.0015)map.easeTo({center:me,offset:[0,-vis/2],...(first&&{zoom:15.6}),duration:first?700:m<.02?0:600})}else if(first)fit(R)}
 for(const e of ['dragstart','zoomstart','rotatestart'])map.on(e,x=>{if(x.originalEvent)touched=Date.now()});
 function mode(t){running=t;snal(!!t);B.toggle('running',!!t);if(!t)B.remove('paus');$('ask').hidden=!t;$('plan').hidden=$('rest').hidden=!!t;$('go').hidden=!!t;$('stop').hidden=!t;$('ran').hidden=true;$('flip').hidden=!!t}
-function setRun(t){if(regnar)visaRegn(false);if(gatl)visaGator(false);gjort=0;spar=[];sprunget=0;ank=null;kv.set('spar',null);fixT=stoppad=ute=larm=0;document.querySelector('#peek .t').setAttribute('aria-live',t?'off':'polite');kv.set('gjort',0);if(ready)map.getSource('rtg').setData(empty);{const b=$('body');b.style.transition='none';b.style.opacity=0;b.offsetHeight;b.style.transition=''}mode(t);setEdit(false);keep();touched=0;to(0);draw(!t);paLed();if(t){awake();follow(true);if(medriktning)medRikt()}else{if(kompass)stallKompass(false);if(Math.abs(map.getBearing())>1)map.easeTo({bearing:0,duration:500});lock&&lock.release().catch(()=>{});lock=null;stallKompass(false)}}
+function setRun(t){if(regnar)visaRegn(false);if(gatl)visaGator(false);gjort=0;spar=[];sprunget=0;ank=null;kv.set('spar',null);fixT=stoppad=ute=larm=0;document.querySelector('#peek .t').setAttribute('aria-live',t?'off':'polite');kv.set('gjort',0);if(ready)map.getSource('rtg').setData(empty);{const b=$('body');b.style.transition='none';b.style.opacity=0;b.offsetHeight;b.style.transition=''}mode(t);setEdit(false);keep();touched=0;to(0);draw(!t);paLed();if(t){awake();follow(true);if(medriktning)medRikt()}else{if(kompass)stallKompass(false);if(Math.abs(map.getBearing())>1)map.easeTo({bearing:0,duration:500});somna();stallKompass(false)}}
 $('go').onclick=()=>{tala(' ',0);if(gatl){if(VA&&VA.go)VA.go();return}if(routes.length)setRun(Date.now())};
 // Stopp pausar klockan. Fortsätt, spara eller släng.
 let kort=false,slang=0;
