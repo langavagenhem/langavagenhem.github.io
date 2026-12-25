@@ -1,0 +1,26 @@
+name: Stadsdelar till Run
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/omraden.yml]
+permissions:
+  contents: read
+jobs:
+  bygg:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sudo apt-get update -q && sudo apt-get install -yq osmium-tool
+      - run: curl -fsSL --retry 12 --retry-delay 15 --retry-all-errors --connect-timeout 20 -o /tmp/s.pbf https://download.geofabrik.de/europe/sweden-latest.osm.pbf
+      - run: |
+          mkdir ut
+          osmium extract -s smart -b 15.9,56.4,16.9,57.1 /tmp/s.pbf -o /tmp/kalmar.osm.pbf
+          osmium extract -s smart -b 17.6,59.1,18.5,59.55 /tmp/s.pbf -o /tmp/stockholm.osm.pbf
+          for r in kalmar stockholm; do
+            osmium tags-filter /tmp/$r.osm.pbf r/boundary=administrative a/place -o /tmp/$r.o.osm.pbf
+            osmium export /tmp/$r.o.osm.pbf --geometry-types=polygon -a id,type -f geojson -o ut/$r.json; ls -la ut
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: omraden
+          path: ut
+          retention-days: 1
