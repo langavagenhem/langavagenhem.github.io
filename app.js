@@ -1,5 +1,5 @@
 {
-const V='109',$=i=>document.getElementById(i),B=document.body.classList;
+const V='110',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -558,7 +558,7 @@ const sek=()=>((stoppad||Date.now())-running)/1000,tidrad=()=>klocka(sek())+(spr
 function framme(){const R=routes[cur];if(!R||!running)return;if(me&&!stoppad){const nu=Date.now(),gap=fixT?(nu-fixT)/1000:0,lucka=gap>20,v=gjort>.3?Math.min(.006,gjort/Math.max(60,(fixT-running)/1000)):.003,mal=gjort+v*gap,max=gjort+(lucka?.8+gap*.006:gjort?.8:.4);fixT=nu;
   const c=langs(R),k=111.585*Math.cos(me[1]*Math.PI/180);let b=lucka?1e9:.045,x=-1;for(let i=1;i<c.length;i++){if(c[i]<gjort-.05)continue;if(c[i-1]>max)break;const a=R.line[i-1],z=R.line[i],ax=(a[0]-me[0])*k,ay=(a[1]-me[1])*111.335,bx=(z[0]-me[0])*k,by=(z[1]-me[1])*111.335,L=(bx-ax)**2+(by-ay)**2,t=L?Math.max(0,Math.min(1,-(ax*(bx-ax)+ay*(by-ay))/L)):0,d=Math.hypot(ax+t*(bx-ax),ay+t*(by-ay)),p=c[i-1]+(c[i]-c[i-1])*t;
    if(lucka){const w=Math.abs(p-mal)+d*6;if(d<.09&&w<b){b=w;x=p}}else if(d<b-.004){b=d;x=p}}if(x>gjort){gjort=x;kv.set('gjort',gjort);kv.set('fixT',nu)}
-  if(ready&&gjort>.02){const j=c.findIndex(v=>v>=gjort),l=R.line.slice(0,j<0?c.length:j);if(j>0){const f=(gjort-c[j-1])/((c[j]-c[j-1])||1),a=R.line[j-1],b=R.line[j];l.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f])}if(l.length>1)map.getSource('rtg').setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:l}})}}
+  if(ready&&!svart&&gjort>.02){const j=c.findIndex(v=>v>=gjort),l=R.line.slice(0,j<0?c.length:j);if(j>0){const f=(gjort-c[j-1])/((c[j]-c[j-1])||1),a=R.line[j-1],b=R.line[j];l.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f])}if(l.length>1)map.getSource('rtg').setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:l}})}}
  say(gjort.toFixed(1).replace('.',',')+' av '+num(R.km),tidrad());lopa();if(R.h)visaHojd()}
 // Uppdraget läge när du springer: var du är på rundan och vad som är kvar
 let statK='';
@@ -694,7 +694,7 @@ map.on('rotatestart',e=>{if(e.originalEvent)stallKompass(false)});
 // Kartan följer mjukt efter, som en dämpad fjäder, och ligger still tills du verkligen vänt dig.
 let ram=0,fart=0,vaken=false;
 // Under löpning ritas kartan bara när det märks: tätt när den vrids, annars några gånger i sekunden
-let ramC=0;function steg(t){if(!kompass)return;requestAnimationFrame(steg);const spar_=running&&!fingrar;if(spar_&&t-ram<(vaken?30:240))return;const lugn=spar_&&!vaken,dt=Math.min(lugn?.05:.06,(t-ram)/1000),dc=Math.min(.5,(t-ramC)/1000);ram=t;ramC=t;if(dt<=0||fingrar||riktning===null||document.hidden||map.isZooming()||Date.now()-touched<600){fart=0;return}
+let ramC=0;function steg(t){if(!kompass)return;if(svart){setTimeout(()=>requestAnimationFrame(steg),400);return}requestAnimationFrame(steg);const spar_=running&&!fingrar;if(spar_&&t-ram<(vaken?30:240))return;const lugn=spar_&&!vaken,dt=Math.min(lugn?.05:.06,(t-ram)/1000),dc=Math.min(.5,(t-ramC)/1000);ram=t;ramC=t;if(dt<=0||fingrar||riktning===null||document.hidden||map.isZooming()||Date.now()-touched<600){fart=0;return}
  const mal=kurs!==null&&Date.now()-kursTid<4000?kurs:riktning,b=map.getBearing(),d=vinkel(b,mal),o={};
  if(!vaken&&Math.abs(d)>5)vaken=true;if(vaken){const w=2/.42,x=w*dt,e=1/(1+x+.48*x*x+.235*x*x*x),tmp=(fart-w*d)*dt;fart=(fart-w*tmp)*e;o.bearing=b+d+(-d+tmp)*e;if(Math.abs(d)<.4&&Math.abs(fart)<1.5){vaken=false;fart=0}}
  const f=me&&Date.now()-touched>8000,y=running?50:0;if(f){const c=map.unproject([innerWidth/2,(HH()-vis)/2+y]),m=dist([c.lng,c.lat],me);if(m>.0008||o.bearing!==undefined){const s=1-Math.exp(-(running?dc:dt)/.55);o.center=[c.lng+(me[0]-c.lng)*s,c.lat+(me[1]-c.lat)*s];o.offset=[0,-vis/2+y]}}
@@ -702,7 +702,21 @@ let ramC=0;function steg(t){if(!kompass)return;requestAnimationFrame(steg);const
 // Skärmen hålls tänd en minut efter att du rört den. Sedan får telefonen låsa sig själv, till exempel i fickan.
 let vakenT=0,vakar=false;const somna=()=>{clearTimeout(vakenT);if(lock){lock.release().catch(()=>{});lock=null}},awake=async()=>{if(!running||document.hidden||!navigator.wakeLock)return;clearTimeout(vakenT);vakenT=setTimeout(somna,6e4);if(lock&&!lock.released||vakar)return;vakar=true;try{lock=await navigator.wakeLock.request('screen')}catch{}vakar=false;if(!running)somna()};addEventListener('pointerdown',()=>{if(running)awake()},{passive:true,capture:true});
 document.addEventListener('visibilitychange',awake);
-function follow(first){const R=routes[cur];if(kompass&&!first)return;if(!running||!R||editing||Date.now()-touched<8000&&!first)return;if(me&&(!first||R.line.some(p=>dist(p,me)<1.5))){const c=map.unproject([innerWidth/2,(HH()-vis)/2]),m=dist([c.lng,c.lat],me);if(first||m>.0015)map.easeTo({center:me,offset:[0,-vis/2],...(first&&{zoom:15.6}),duration:first?700:m<.02?0:600})}else if(first)fit(R)}
+// Svart skärm med bara rundan och dig. Kartan vilar så länge.
+let svart=false,synT=0,nF=null,nR=0;const nCv=$('natt');
+function svartPa(pa){if(svart===pa)return;svart=pa;B.toggle('svart',pa);nCv.hidden=!pa;nF=null;cancelAnimationFrame(nR);if(pa){to(0);nattRita()}else{synT=Date.now();if(running){framme();if(!kompass)follow()}}}
+function nattRita(){if(!svart||!me||!routes[cur])return;const v=riktning===null?0:riktning,f=nF||{p:me,v},mal={p:me,v},t0=performance.now();cancelAnimationFrame(nR);let sist=0;const steg_n=t=>{if(!svart)return;const u=Math.min(1,Math.max(0,(t-t0)/600)),e=1-(1-u)**3;if(u===1||t-sist>32){sist=t;nF={p:[f.p[0]+(mal.p[0]-f.p[0])*e,f.p[1]+(mal.p[1]-f.p[1])*e],v:f.v+vinkel(f.v,mal.v)*e};nattBild(nF)}if(u<1)nR=requestAnimationFrame(steg_n)};steg_n(t0+(nF?0:600))}
+function nattBild({p,v}){const W=innerWidth,Hh=HH(),q=2;if(nCv.width!==W*q||nCv.height!==Hh*q){nCv.width=W*q;nCv.height=Hh*q}const g=nCv.getContext('2d'),R=routes[cur],kx=111585*Math.cos(p[1]*Math.PI/180),a=v*Math.PI/180,co=Math.cos(a),si=Math.sin(a),X0=W/2,Y0=Hh*.56,m=1.35,xy=c=>{const x=(c[0]-p[0])*kx/m,y=-(c[1]-p[1])*111335/m;return[X0+x*co+y*si,Y0-x*si+y*co]};g.setTransform(q,0,0,q,0,0);g.clearRect(0,0,W,Hh);g.lineCap=g.lineJoin='round';g.lineWidth=7;
+ const c=langs(R),L=R.line.map(xy);let i=c.findIndex(x=>x>=gjort);if(i<0)i=c.length-1;const i0=Math.max(1,i),u=Math.max(0,Math.min(1,(gjort-c[i0-1])/((c[i0]-c[i0-1])||1))),M=[L[i0-1][0]+(L[i0][0]-L[i0-1][0])*u,L[i0-1][1]+(L[i0][1]-L[i0-1][1])*u];
+ const dra=(P,f)=>{if(P.length<2)return;g.strokeStyle=f;g.beginPath();P.forEach((z,n)=>n?g.lineTo(z[0],z[1]):g.moveTo(z[0],z[1]));g.stroke()};dra([...L.slice(0,i0),M],'#5e2c1e');
+ // Det som ligger längre fram än en kilometer tonas ner, så att vägen närmast alltid är tydligast
+ const j=c.findIndex(x=>x>gjort+1),n=j<0?c.length:Math.max(i0,j);dra(L.slice(Math.max(i0,n-1)),'#8a3a22');dra([M,...L.slice(i0,n)],'#ff5a2b');
+ {const y=Hh-vis-90,G=g.createLinearGradient(0,y,0,y+70);G.addColorStop(0,'rgba(0,0,0,0)');G.addColorStop(1,'#000');g.fillStyle=G;g.fillRect(0,y,W,Hh-y)}
+ g.fillStyle='#fff';g.beginPath();g.arc(X0,Y0,11,0,7);g.fill();g.fillStyle='#1677ff';g.beginPath();g.arc(X0,Y0,7.8,0,7);g.fill()}
+nCv.onclick=()=>svartPa(false);addEventListener('pointerdown',e=>{if(svart&&e.target!==nCv)svartPa(false)},{passive:true,capture:true});
+document.addEventListener('visibilitychange',()=>{synT=Date.now();if(document.hidden)svartPa(false)});
+setInterval(()=>{if(svart){if(!running||stoppad||larm)svartPa(false);return}if(running&&!stoppad&&!larm&&!regnar&&!editing&&!document.hidden&&me&&fixT&&Date.now()-Math.max(rordT,synT,running)>15e3&&Date.now()-fixAt<2e4)svartPa(true)},1000);
+function follow(first){if(svart)return;const R=routes[cur];if(kompass&&!first)return;if(!running||!R||editing||Date.now()-touched<8000&&!first)return;if(me&&(!first||R.line.some(p=>dist(p,me)<1.5))){const c=map.unproject([innerWidth/2,(HH()-vis)/2]),m=dist([c.lng,c.lat],me);if(first||m>.0015)map.easeTo({center:me,offset:[0,-vis/2],...(first&&{zoom:15.6}),duration:first?700:m<.02?0:600})}else if(first)fit(R)}
 for(const e of ['dragstart','zoomstart','rotatestart'])map.on(e,x=>{if(x.originalEvent)touched=Date.now()});
 function mode(t){running=t;snal(!!t);B.toggle('running',!!t);if(!t)B.remove('paus');$('ask').hidden=!t;$('plan').hidden=$('rest').hidden=!!t;$('go').hidden=!!t;$('stop').hidden=!t;$('ran').hidden=true;$('flip').hidden=!!t}
 function setRun(t){if(regnar)visaRegn(false);if(gatl)visaGator(false);gjort=0;spar=[];sprunget=0;ank=null;kv.set('spar',null);fixT=stoppad=ute=larm=0;document.querySelector('#peek .t').setAttribute('aria-live',t?'off':'polite');kv.set('gjort',0);if(ready)map.getSource('rtg').setData(empty);{const b=$('body');b.style.transition='none';b.style.opacity=0;b.offsetHeight;b.style.transition=''}mode(t);setEdit(false);keep();touched=0;to(0);draw(!t);paLed();if(t){awake();follow(true);if(medriktning)medRikt()}else{if(kompass)stallKompass(false);if(Math.abs(map.getBearing())>1)map.easeTo({bearing:0,duration:500});somna();stallKompass(false)}}
@@ -726,7 +740,7 @@ function gatorKlara(m){const v=gatV.shift();if(!v)return;const g=new Set(keys);m
 const NEAR=.15;let watch=null;
 function place(p){const n=!me;me=[p.coords.longitude,p.coords.latitude];{const v=p.coords.heading,s=p.coords.speed;if(typeof v==='number'&&!Number.isNaN(v)&&s>1.8){kurs=kurs===null||Date.now()-kursTid>6000?v:(kurs+vinkel(kurs,v)*.5+360)%360;kursTid=Date.now();if(running&&!stoppad||Date.now()-senast>5000){riktning=riktning===null?kurs:(riktning+vinkel(riktning,kurs)*.6+360)%360;senast=Date.now();nal()}}}fixAt=Date.now();denied=false;meM.setLngLat(me);satt(meM);
  if(!start||guess){guess=fresh=false;from(me)}else{arrive();follow(n)}
- near();paLed();if((p.coords.accuracy||0)<=60){framme();sprang(p);vilse()}}
+ near();paLed();if((p.coords.accuracy||0)<=60){framme();sprang(p);vilse()}if(svart)nattRita()}
 // Öppnas appen på en ny plats räknas nya rundor därifrån. Sparade rundor och en start du själv satt ligger kvar.
 function arrive(){if(!fresh||busy||!me||!start)return;fresh=false;if(!running&&!manual&&!editing&&dist(me,start)>NEAR&&routes[cur]&&isSaved(routes[cur])<0)from(me)}
 const ett=k=>k.toFixed(1).replace('.',',').replace(/,0$/,'');

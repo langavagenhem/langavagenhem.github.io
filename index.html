@@ -106,7 +106,7 @@ body:not(.running) #peek .t{display:flex;align-items:flex-end;gap:16px;height:28
 .running #peek{padding:8px 24px!important}.running #lopa{display:flex!important;justify-content:space-between}#lopa b small,#lopa b:last-child small{color:#a5a29b;font-weight:500}#lopa b:last-child{color:var(--pa)}.paus #lopa b{opacity:.5}
 #kurv{padding:calc(20px*var(--r,0)) 0 0}#kh{display:flex;justify-content:space-between;height:calc(26px*var(--r,0));overflow:hidden;font:var(--t5);color:var(--dim)}#sheet.snap #kh{transition:height .5s var(--m)}.sta{position:absolute;inset:0;display:flex;align-items:flex-end;gap:2px}.sta i{flex:1;min-height:3px;border-radius:1.5px;background:var(--ink)}
 #ks{border-top:1px solid rgb(var(--svag)/calc(.1*var(--svx)));margin-top:calc(5px*var(--r,0))}#ks span{padding:0;top:7px;transform:translateX(-50%)}#ks span:first-child{transform:none}.lvy .sta{position:relative;inset:auto;height:64px}.lvy .sta i{background:var(--yta)}.lvy .sta .av{background:rgba(255,255,255,.26)}
-#regn{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:var(--bl)}#rkl,#nuk{display:none}.vader #peek{position:relative}.vader #nuk:not([hidden]){display:flex;position:absolute;right:20px;top:50%;height:36px;min-height:0;margin-top:-20px;padding:0 14px;border-radius:18px;background:var(--fill);color:var(--ink);font:600 15px/1 -apple-system,Inter,system-ui,sans-serif;animation:pop .3s var(--m)}.vader.running #nuk{background:#363633!important;color:var(--pa)!important}.vader #rkl{display:block;width:100%;text-align:center;font:700 44px/44px -apple-system,Inter,system-ui,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#natt{position:absolute;inset:0;width:100%;height:100%;z-index:6;background:#000;animation:in .5s}#natt[hidden]{display:none}.svart #sheet{background:#000!important;box-shadow:none!important}.svart #grip{opacity:0}#regn{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:var(--bl)}#rkl,#nuk{display:none}.vader #peek{position:relative}.vader #nuk:not([hidden]){display:flex;position:absolute;right:20px;top:50%;height:36px;min-height:0;margin-top:-20px;padding:0 14px;border-radius:18px;background:var(--fill);color:var(--ink);font:600 15px/1 -apple-system,Inter,system-ui,sans-serif;animation:pop .3s var(--m)}.vader.running #nuk{background:#363633!important;color:var(--pa)!important}.vader #rkl{display:block;width:100%;text-align:center;font:700 44px/44px -apple-system,Inter,system-ui,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .vader #peek{height:56px;min-height:56px!important;padding:0!important;transition:none!important}.vader.running #grip{position:static;height:20px}.vader #peek>:not(#rkl):not(#nuk),.vader #plan,.vader #rest,.vader #ask,.vader #ny,.vader #kn{display:none!important}
 #rlin i[data-t]::after{left:-20px!important;right:-20px!important}.running #rskala i{--tb:rgba(255,255,255,.3)}.running #rskala .fem{--tb:var(--yta)}.running #rskala i[data-t]::after,.running #rinfo em{color:#a5a29b}.running #rskala .nu::after{color:var(--pa)!important}#topp #mo.on{background:var(--ink)}
 /* Som Apple: det som hör ihop ligger tätt (4), delarna i en grupp nära (12), och mellan grupperna är det luft (28 till 36). Inga linjer behövs då. */
@@ -161,6 +161,7 @@ body:not(.running) #rv .rut{grid-template-columns:1fr 1fr!important;gap:20px 16p
 <button id="klar" aria-label="Klar"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.2 12.6l4.4 4.4L18.8 7.6"/></svg></button>
 <div id="tips" class="glass" hidden>Håll fingret på rundan för att ändra den</div>
 <button id="near" class="glass" hidden></button>
+<canvas id="natt" aria-label="Rundan. Tryck för kartan." hidden></canvas>
 <div id="sheet">
 <button id="grip" aria-label="Visa mer eller mindre"></button>
 <div id="val"><div id="cards"></div></div>
@@ -178,5 +179,5 @@ body:not(.running) #rv .rut{grid-template-columns:1fr 1fr!important;gap:20px 16p
 <div id="kn"><button id="go">Starta</button><button id="ran" hidden>Avsluta</button><button id="stop" hidden>Pausa</button></div>
 <script src="lib/maplibre-gl.js?v=4.7.1"></script>
 <script src="lib/maplibre-contour.js?v=0.1.0"></script>
-<script src="style.js?v=109"></script>
-<script src="app.js?v=109"></script></body></html>
+<script src="style.js?v=110"></script>
+<script src="app.js?v=110"></script></body></html>
