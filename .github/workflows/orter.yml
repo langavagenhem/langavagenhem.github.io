@@ -1,0 +1,45 @@
+name: Ortnamn till Run
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/orter.yml]
+permissions:
+  contents: read
+jobs:
+  bygg:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sudo apt-get update -q && sudo apt-get install -yq osmium-tool
+      - run: curl -fsSL --retry 12 --retry-delay 15 --retry-all-errors --connect-timeout 20 -o /tmp/s.pbf https://download.geofabrik.de/europe/sweden-latest.osm.pbf
+      - run: |
+          mkdir ut
+          osmium tags-filter /tmp/s.pbf n/place=city,town,village,island -o /tmp/o.osm.pbf
+          osmium export /tmp/o.osm.pbf --geometry-types=point -f geojsonseq | python3 -c "
+          import sys,json
+          U=[]
+          for l in sys.stdin:
+              d=json.loads(l.strip('\x1e\n ') or '{}'); p=d.get('properties',{})
+              if p.get('name') and d['geometry']['type']=='Point':
+                  x,y=d['geometry']['coordinates']; U.append([p['name'],round(x,3),round(y,3),p['place'],p.get('population','')])
+          json.dump(U,open('ut/orter-sverige.json','w'),ensure_ascii=False,separators=(',',':')); print(len(U))"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: orter
+          path: ut
+          retention-days: 1
+  spara:
+    needs: bygg
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: orter
+          path: /tmp/ut
+      - run: |
+          python3 -c "import json;assert len(json.load(open('/tmp/ut/orter-sverige.json')))>500"
+          cp /tmp/ut/orter-sverige.json lib/
+          git config user.name karta && git config user.email karta@users.noreply.github.com
+          git add lib/orter-sverige.json && git commit -m "Ortnamn" && git pull --rebase && git push || echo "Inget nytt"
