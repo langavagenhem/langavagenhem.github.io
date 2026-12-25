@@ -133,7 +133,7 @@ function judge(R, o) {
 const ll = i => [+(G.X[i] / KX).toFixed(6), +(G.Y[i] / KY).toFixed(6)];
 // Underlaget i ordning längs rundan: [km, 1 för grus och stig]
 const ytor = es => { const o = []; for (const e of es) { const m = G.F[e] & SOFT ? 1 : 0, l = G.L[e] / 1000, p = o[o.length - 1]; if (p && p[1] === m) p[0] += l; else o.push([l, m]) } return o.map(([l, m]) => [+l.toFixed(3), m]) };
-const send = R => ({ ytor: ytor(R.es), line: R.ns.map(ll), km: R.len / 1000, water: R.water, lit: R.lit, soft: R.soft, delar: R.delar, varv: R.varv, slinga: R.slinga, quiet: R.quiet, natur: R.natur, stad: R.stad, skog: R.skog, led: R.led, und: R.und, fresh: R.fresh, nytt: R.nytt, wp: R.wp.slice(1, -1).map(ll) });
+const send = R => ({ ytor: ytor(R.es), line: R.ns.map(ll), km: R.len / 1000, water: R.water, lit: R.lit, soft: R.soft, delar: R.delar, varv: R.varv, slinga: R.slinga, quiet: R.quiet, natur: R.natur, stad: R.stad, skog: R.skog, led: R.led, und: R.und, fresh: R.fresh, nytt: R.nytt, omr: R.omr, wp: R.wp.slice(1, -1).map(ll) });
 // ---- Bort till en slinga, runt den, och tillbaka
 let slingor = [], varvC = new Map();
 const D2 = (a, b) => { const k = 111.585 * Math.cos(a[1] * Math.PI / 180); return Math.hypot((a[0] - b[0]) * k, (a[1] - b[1]) * 111.335) };
@@ -259,11 +259,11 @@ function nin(t) { const N = NAT, o = JSON.parse(t), s = L => { let f = 0; return
 // Varje stadsdels gator är punkter var tjugonde meter, med riktning. En punkt är sprungen när nätet går där åt samma håll.
 let DELAR = null, delS = null;
 function ndelar(D) {
-  DELAR = D.map(d => { const f = Math.round(d.g[0][0][1] / 2) * 2, kx = nplan(f), P = []; let i = 0, x = 0, y = 0; const n = () => { let r = 0, h = 0, b; do { b = d.p.charCodeAt(i++) - 63; r |= (b & 31) << h; h += 5 } while (b >= 32); return r & 1 ? ~(r >> 1) : r >> 1 }; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let q = 0; i < d.p.length; q++) { y += n(); x += n(); const X = x / 1e5 * kx, Y = y / 1e5 * NK, v = (d.v.charCodeAt(q) - 48) / 36 * Math.PI; P.push([X, Y, Math.cos(2 * v), Math.sin(2 * v)]); x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y) } return { n: d.n, s: d.s, g: d.g, f, kx, P, b: [x0 - 25, y0 - 25, x1 + 25, y1 + 25] } })
+  DELAR = D.map(d => { const f = Math.round(d.g[0][0][1] / 2) * 2, kx = nplan(f), P = []; let i = 0, x = 0, y = 0; const n = () => { let r = 0, h = 0, b; do { b = d.p.charCodeAt(i++) - 63; r |= (b & 31) << h; h += 5 } while (b >= 32); return r & 1 ? ~(r >> 1) : r >> 1 }; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let q = 0; i < d.p.length; q++) { y += n(); x += n(); const X = x / 1e5 * kx, Y = y / 1e5 * NK, v = (d.v.charCodeAt(q) - 48) / 36 * Math.PI; P.push([X, Y, Math.cos(2 * v), Math.sin(2 * v)]); x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y) } { const mx = P.reduce((a, p) => a + p[0], 0) / P.length, my = P.reduce((a, p) => a + p[1], 0) / P.length, m = P.reduce((a, p) => Math.hypot(p[0] - mx, p[1] - my) < Math.hypot(a[0] - mx, a[1] - my) ? p : a); d.c = [m[0] / kx, m[1] / NK] } return { n: d.n, s: d.s, g: d.g, c: d.c, f, kx, P, b: [x0 - 25, y0 - 25, x1 + 25, y1 + 25] } })
 }
 function nandel(ids) {
   const N = NAT, l = new Uint8Array(N.x.length); for (const at of ids) { const R = N.R.get(at); if (R) for (const e of R) { l[N.E[e][0]] = 1; l[N.E[e][1]] = 1 } } delS = l;
-  const ut = []; DELAR.forEach((d, i) => { const [a, b, c, e] = d.b; let nara = false; for (let k = 0; k < l.length && !nara; k++) nara = !!l[k] && N.f[k] === d.f && N.x[k] > a && N.x[k] < c && N.y[k] > b && N.y[k] < e; if (!nara) return; let h = 0; for (const p of d.P) if (nsprungen(p, d.f, l)) h++; if (h * .02 >= .2) ut.push({ i, n: d.n, s: d.s, har: h * .02, av: d.P.length * .02 }) }); return ut
+  const ut = []; DELAR.forEach((d, i) => { const [a, b, c, e] = d.b; let nara = false; for (let k = 0; k < l.length && !nara; k++) nara = !!l[k] && N.f[k] === d.f && N.x[k] > a && N.x[k] < c && N.y[k] > b && N.y[k] < e; let h = 0; if (nara) for (const p of d.P) if (nsprungen(p, d.f, l)) h++; ut.push({ i, n: d.n, s: d.s, c: d.c, har: h * .02 >= .2 ? h * .02 : 0, av: d.P.length * .02 }) }); return ut
 }
 function nsprungen(p, f, l) { const N = NAT, cx = Math.floor(p[0] / NC), cy = Math.floor(p[1] / NC); for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (const m of N.H.get((cx + u) * 1e7 + cy + v) || []) { if (!l[m] || N.f[m] !== f) continue; const D = Math.hypot(N.x[m] - p[0], N.y[m] - p[1]); if (D < 8 || D < 21 && (N.a[m] * p[2] + N.b[m] * p[3]) / (Math.hypot(N.a[m], N.b[m]) || 1) > .3) return true } return false }
 // Det som är kvar att springa i en stadsdel, som korta streck
@@ -296,6 +296,26 @@ async function stigar(T) {
     }
   }
   for (let i = 0; i < T.length; i++) ytor[i] = await ytan(T[i]); return { K: ut.map(k => [...k]), Y: ytor }
+}
+const iomr = (x, y, g) => { let r = false; for (const q of g) for (let i = 1; i < q.length; i++) { const a = q[i - 1], b = q[i]; if ((b[1] > y) !== (a[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) r = !r } return r };
+async function omrade(o, me) {
+  const g = o.omr.g, V = g.flat(), max = Math.max(...V.map(p => D2(p, [o.lon, o.lat]))); await load(o.lon, o.lat, o.km, Math.min(max + .3, 14)); if (me !== job) return null; costs(o);
+  const s = snapStart(o.lon * KX, o.lat * KY); if (s < 0) throw 'Hittar ingen väg här'; const { X, Y, A, B, L, K, F } = G, inne = new Uint8Array(G.m), mal = [], T = o.km * 1000;
+  for (let e = 0; e < G.m; e++) { inne[e] = iomr((X[A[e]] + X[B[e]]) / 2 / KX, (Y[A[e]] + Y[B[e]]) / 2 / KY, g) ? 1 : 0; if (!inne[e]) C[e] *= 1.7; else if (!G.old[e]) { C[e] *= .8; if (K[e] !== 8 && K[e] !== 14 && L[e] > 8 && G.comp[A[e]] === G.comp[s] && !UND[e]) mal.push(e) } }
+  if (mal.length < 4) return [];
+  let fro = 11; const slump = () => (fro = (fro * 16807) % 2147483647) / 2147483647, all = [], bana = Math.sqrt(mal.reduce((a, e) => a + L[e], 0) / 1000) * 260;
+  for (let t = 0; t < 64; t++) {
+    const c = A[mal[Math.floor(slump() * mal.length)]], n = 4 + t % 4; let r = Math.min(bana * 1.6, T / 9), bast = null;
+    for (let i = 0; i < 5; i++) {
+      const N = mal.filter(e => Math.hypot(X[A[e]] - X[c], Y[A[e]] - Y[c]) < r).map(e => A[e]); if (N.length < 3) { r *= 1.5; continue }
+      // Hållpunkter som ligger långt från varandra, i ordning runt mitten
+      const P = [N[Math.floor(slump() * N.length)]]; while (P.length < n) { let b = -1, m = 0; for (let q = 0; q < 24; q++) { const k = N[Math.floor(slump() * N.length)], d = Math.min(...P.map(p => Math.hypot(X[p] - X[k], Y[p] - Y[k]))); if (d > m) { m = d; b = k } } if (b < 0 || m < 60) break; P.push(b) }
+      const mx = P.reduce((a, p) => a + X[p], 0) / P.length, my = P.reduce((a, p) => a + Y[p], 0) / P.length, v0 = Math.atan2(Y[s] - my, X[s] - mx), v = p => { let a = Math.atan2(Y[p] - my, X[p] - mx) - v0; while (a < 0) a += 2 * Math.PI; return a }; P.sort((a, b) => v(a) - v(b)); if (t % 2) P.reverse();
+      const R = through([s, ...P, s]); if (!R || !R.es.length) break; R.off = Math.abs(R.len - T) / T; if (!bast || R.off < bast.off) bast = R; if (R.off < .03) break; r *= Math.min(1.6, Math.max(.55, T / R.len))
+    }
+    await new Promise(r => setTimeout(r)); if (me !== job) return null; if (!bast) continue; judge(bast, o); let ny = 0; for (const e of bast.seen) if (inne[e] && !G.old[e]) ny += L[e]; bast.omr = ny / 1000; bast.score = bast.off * 7 - ny / T * 6 + bast.par * 1.5 + (1 - bast.quiet) * 1.5 + bast.und * 9; all.push(bast)
+  }
+  return all.sort((a, b) => a.score - b.score)
 }
 onmessage = async ({ data: o }) => {
   if (o.t === 'nat') { let r = null; try { r = await natet(o) } catch (e) { console.log('nät', '' + (e && e.stack || e)) } postMessage({ id: o.id, r }); return }
@@ -342,6 +362,11 @@ onmessage = async ({ data: o }) => {
       N.off = 0; const m = N.ns.length; N.wp = [N.ns[0], N.ns[m >> 2], N.ns[m >> 1], N.ns[(m * 3) >> 2], N.ns[0]]; hist.push({ r: o.r, R }); routes[o.r] = judge(N, last); postMessage({ t: 'edit', job: o.job, r: o.r, route: send(routes[o.r]), left: hist.length }); return;
     }
     const me = ++job; last = o; const p0 = [o.lon, o.lat];
+    if (o.omr) {
+      const all = await omrade(o, me); if (!all) return; const val = [], lika = (R, P) => { let c = 0; for (const e of R.seen) if (P.seen.has(e)) c += G.L[e]; return c / Math.min(R.len, P.len) };
+      for (const [av, lim] of [[.08, .6], [.15, .75], [.4, .85]]) { for (const R of all) if (val.length < 5 && R.off < av && !val.some(P => P === R || lika(R, P) > lim)) val.push(R); if (val.length > 2) break }
+      if (!val.length) throw 'Hittar ingen ny runda där'; costs(o); routes = val; hist = []; postMessage({ t: 'routes', job: o.job, routes: val.map(send) }); return
+    }
     // slingor som ger ungefär rätt längd när man räknar vägen dit och hem
     const nara = slingor.map(l => ({ l, d: narmast(l, p0) })).filter(x => x.l.km >= .9 && x.d * 2.4 + x.l.km < o.km * 1.35 && x.d * 2.4 + 3 * x.l.km > o.km * .6).map(x => { const h = x.d * 2.5; let b = 9; for (let k = 1; k <= 3; k++) b = Math.min(b, Math.abs(h + k * x.l.km - o.km) / o.km + .3 * (k - 1)); return { ...x, b } }).sort((a, b) => a.b - b.b).slice(0, 7);
     await load(o.lon, o.lat, o.km, nara.length ? Math.max(...nara.map(x => x.d + Math.min(3, x.l.km / 2.5) + .4)) : 0); if (me !== job) return; costs(o);
