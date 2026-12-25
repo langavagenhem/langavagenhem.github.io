@@ -63,7 +63,7 @@ function gata(x, y, R_) {
 }
 function costs(o, extra) {
   valen(o);
-  const run = new Set(o.run || []); C = new Float64Array(G.m); G.old = new Uint8Array(G.m);
+  const vk = o.vikt && o.vikt.k.length ? new Map(o.vikt.k.map((k, i) => [k, o.vikt.v[i]])) : null; C = new Float64Array(G.m); G.old = new Float32Array(G.m);
   for (let e = 0; e < G.m; e++) {
     const k = G.K[e], f = G.F[e]; let c = BASE[k];
     if (k >= 11 && k <= 13 && f & WALK) c *= .75;
@@ -82,7 +82,7 @@ function costs(o, extra) {
     if (!hart(o)) c *= (f & STAD ? 1.3 : 1) * (f & SOFT ? 1 : 1.15);
     if (extra === 'grus' && !(f & SOFT)) c *= 1.7;
     if (extra === 'natur') c *= (f & NATUR ? 1 : 1.5) * (f & STAD ? 1.5 : 1);
-    if (run.size) { const old = run.has(ekey(e)); G.old[e] = old ? 1 : 0; if (o.streets === 'nya' ? old : !old) c *= 1.7 }
+    if (vk) { const x = vk.get(ekey(e)) ?? o.vikt.ovr; G.old[e] = x; c *= 1 + .9 * x }
     if (f & LOUD) c *= 2.1;
     if (UND[e]) c *= 9; else if (GAR[e]) c *= .5;
     C[e] = G.L[e] * c;
@@ -119,14 +119,14 @@ function loop(s, km, th, ph, lang = 1) {
 }
 function judge(R, o) {
   const { X, Y, L, K, F } = G, seen = new Set(); let w = 0, lit = 0, soft = 0, big = 0, loud = 0, rep = 0, cross = 0, st = 0, old = 0, nat = 0, stad = 0, skog = 0, led = 0;
-  for (const e of R.es) { const f = F[e], l = L[e]; if (seen.has(e)) rep += l; seen.add(e); if (f & WATER) w += l; if (ljus(f)) lit += l; if (f & SOFT) soft += l; if (f & LOUD) loud += l; if (f & CROSS) cross++; if (f & NATUR) nat += l; if (f & STAD) stad += l; if (f & SKOG) skog += l; if (f & LED) led += l; if (K[e] >= 11 && K[e] <= 13 && !(f & WALK)) big += l; if (K[e] === 14) st += l; if (G.old[e]) old += l }
+  for (const e of R.es) { const f = F[e], l = L[e]; if (seen.has(e)) rep += l; seen.add(e); if (f & WATER) w += l; if (ljus(f)) lit += l; if (f & SOFT) soft += l; if (f & LOUD) loud += l; if (f & CROSS) cross++; if (f & NATUR) nat += l; if (f & STAD) stad += l; if (f & SKOG) skog += l; if (f & LED) led += l; if (K[e] >= 11 && K[e] <= 13 && !(f & WALK)) big += l; if (K[e] === 14) st += l; old += l * G.old[e] }
   const S = []; let d = 0; for (let i = 1; i < R.ns.length; i++) { const a = R.ns[i - 1], b = R.ns[i], l = Math.hypot(X[a] - X[b], Y[a] - Y[b]), n = Math.max(1, Math.ceil(l / 25)); for (let j = 0; j < n; j++) S.push([X[a] + (X[b] - X[a]) * j / n, Y[a] + (Y[b] - Y[a]) * j / n, d + l * j / n]); d += l }
   const g = new Map(), k = (x, y) => Math.floor(x / 30) * 1e6 + Math.floor(y / 30); for (const p of S) { const q = k(p[0], p[1]); g.has(q) ? g.get(q).push(p) : g.set(q, [p]) }
   let par = 0; for (const p of S) { let hit = 0; for (let i = -1; i < 2 && !hit; i++) for (let j = -1; j < 2 && !hit; j++) for (const q of g.get(k(p[0] + i * 30, p[1] + j * 30)) || []) { const a = Math.abs(q[2] - p[2]); if (a > 200 && d - a > 200 && Math.hypot(q[0] - p[0], q[1] - p[1]) < 30) { hit = 1; break } } par += hit }
   let turns = 0; for (let i = 2; i < S.length - 2; i += 2) { const a = Math.atan2(S[i][1] - S[i - 2][1], S[i][0] - S[i - 2][0]), b = Math.atan2(S[i + 2][1] - S[i][1], S[i + 2][0] - S[i][0]); let t = Math.abs(a - b); if (t > Math.PI) t = 2 * Math.PI - t; if (t > 1) turns++ }
   const T = R.len, km = T / 1000; Object.assign(R, { seen, water: w / T, lit: lit / T, soft: soft / T, quiet: 1 - loud / T, fresh: 1 - old / T, natur: nat / T, stad: stad / T, skog: skog / T, led: led / T, par: par / S.length });
   const want = { vatten: R.water, tyst: R.quiet, upplyst: R.lit, grus: R.soft, land: R.natur * .6 + (1 - R.stad) * .4, skog: R.skog, led: R.led, asfalt: 1 - R.soft }[o.feel] || 0;
-  R.score = R.off * 9 + R.par * 5 + big / T * 3 - want * 2.2 + (turns / km) * (o.pass === 'lugnt' ? .05 : .14) + (cross / km) * (o.pass === 'lugnt' ? 0 : .06) + st / 300 - (o.streets === 'nya' ? R.fresh : 1 - R.fresh) * .8;
+  R.score = R.off * 9 + R.par * 5 + big / T * 3 - want * 2.2 + (turns / km) * (o.pass === 'lugnt' ? .05 : .14) + (cross / km) * (o.pass === 'lugnt' ? 0 : .06) + st / 300 - R.fresh * .8;
   let und = 0, gar = 0; for (const e of R.es) { if (UND[e]) und += L[e]; if (GAR[e]) gar += L[e] } R.und = und / T; R.score += loud / T * 1.8 + und / T * 9 - Math.min(.3, gar / T) * 2;
   if (!hart(o)) R.score += R.stad * .9 - R.natur * .5 - R.soft * .7;
   return R;
