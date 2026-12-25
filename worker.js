@@ -212,6 +212,15 @@ onmessage = async ({ data: o }) => {
       await load(o.lon, o.lat, o.km, d + l.km / 2.5 + .6); if (me !== job) return; costs(o); rakt(); const R = viaSlinga(snapStart(o.lon * KX, o.lat * KY), l, 0, o); costs(o); if (!R) throw 'Slingan går inte att följa';
       routes = [R]; hist = []; postMessage({ t: 'routes', job: o.job, routes: routes.map(send) }); return;
     }
+    // En runda du sprungit förr. Spåret följs på kartans gator, även fram och tillbaka på samma väg.
+    if (o.t === 'folj') {
+      const me = ++job; last = o; await load(o.lon, o.lat, o.km); if (me !== job) return; const K = new Set((await stigar([[o.S]])).K[0]); if (me !== job) return; costs(o);
+      const spara = C.slice(); for (let e = 0; e < G.m; e++) C[e] = G.L[e] * (K.has(ekey(e)) ? 1 : 6);
+      const P = o.S.map(p => [p[0] * KX, p[1] * KY]), wp = [snapStart(P[0][0], P[0][1])]; let d = 0; for (let i = 1; i < P.length; i++) { const L = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]), n = Math.max(1, Math.ceil(L / 40)); for (let t = 1; t <= n; t++) { d += L / n; if (d >= 200) { d = 0; const u = snap(P[i - 1][0] + (P[i][0] - P[i - 1][0]) * t / n, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * t / n); if (u >= 0 && u !== wp[wp.length - 1]) wp.push(u) } } } wp.push(wp[0]);
+      const tom = new Set(); let es = []; for (let i = 1; i < wp.length; i++) { const p = path(wp[i - 1], wp[i], tom); if (p) for (const e of p) { if (es.length && es[es.length - 1] === e && G.L[e] < 90) es.pop(); else es.push(e) } else throw 'Rundan går inte att följa här' }
+      C = spara; const ns = [wp[0]]; let len = 0; for (const e of es) { const u = ns[ns.length - 1]; if (G.A[e] !== u && G.B[e] !== u) throw 'Rundan går inte att följa här'; ns.push(G.A[e] === u ? G.B[e] : G.A[e]); len += G.L[e] } if (es.length < 4) throw 'Rundan går inte att följa här';
+      const m = wp.length, R = judge({ es, ns, len, off: 0, wp: [wp[0], wp[m >> 2], wp[m >> 1], wp[(m * 3) >> 2], wp[0]] }, o); routes = [R]; hist = []; postMessage({ t: 'routes', job: o.job, routes: [send(R)] }); return
+    }
     if (o.t === 'gata') { const g = G && gata(o.lon * KX, o.lat * KY, o.r || 45); postMessage({ t: 'gata', id: o.id, g }); return }
     if (o.t === 'flip') { const R = routes[o.r]; if (R) { R.es.reverse(); R.ns.reverse(); R.wp.reverse(); if (R.delar) R.delar.reverse() } return }
     if (o.t === 'angra') { const h = hist.pop(); if (h) { routes[h.r] = h.R; postMessage({ t: 'edit', job: o.job, r: h.r, route: send(h.R), left: hist.length }) } return }
