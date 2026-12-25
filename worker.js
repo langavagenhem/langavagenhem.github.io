@@ -171,10 +171,34 @@ let hist = [], last = null, job = 0;
 // Vilka gatubitar ligger längs ett spår? Båda ändarna och mitten ska ligga nära, och spåret ska ha följt biten.
 const rutM = new Map();
 async function rut(k) { if (!rutM.has(k)) { if (rutM.size > 14) rutM.delete(rutM.keys().next().value); rutM.set(k, dfil(k + '.json').then(r => r.json()).catch(() => [])) } return rutM.get(k) }
+// Underlaget längs ett spår. Varje bit av spåret läggs på den väg som passar bäst, med motstånd mot att hoppa mellan vägar, så att gångvägen bredvid inte räknas också.
+async function ytan(S) {
+  if (!index) index = new Set(await (await dfil('index.json')).json()); const M = [0, 0, 0, 0, 0, 0, 0], Q = S.find(q => q.length > 1); if (!Q) return M;
+  const kx = 111585 * Math.cos(Q[0][1] * Math.PI / 180), ky = 111335, C = 24, P = [], H = new Map(), rutor = new Set(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const q of S) for (let i = 1, ny = true; i < q.length; i++) {
+    const u = q[i - 1][0] * kx, v = q[i - 1][1] * ky, X = q[i][0] * kx - u, Y = q[i][1] * ky - v, L = Math.hypot(X, Y); if (!L) continue; const n = Math.max(1, Math.round(L / 10));
+    for (let t = 0; t < n; t++) { const x = u + X * (t + .5) / n, y = v + Y * (t + .5) / n, k = Math.floor(x / C) * 1e7 + Math.floor(y / C), h = H.get(k); h ? h.push(P.length) : H.set(k, [P.length]); P.push({ x, y, a: X / L, b: Y / L, l: L / n, ny, k: new Map() }); ny = false; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); rutor.add(Math.floor(y / ky / .05) + '_' + Math.floor(x / kx / .1)) }
+  }
+  for (const r of rutor) if (index.has(r)) for (const g of await rut(r)) {
+    let x = g[2], y = g[3]; for (let i = 4; i < g.length; i += 2) {
+      const U = x / 1e6 * kx, Z = y / 1e6 * ky; x += g[i]; y += g[i + 1]; const X = x / 1e6 * kx, Y = y / 1e6 * ky; if (Math.max(U, X) < x0 - 22 || Math.min(U, X) > x1 + 22 || Math.max(Z, Y) < y0 - 22 || Math.min(Z, Y) > y1 + 22) continue;
+      const dx = X - U, dy = Y - Z, L = Math.hypot(dx, dy); if (!L) continue; const sedd = new Set();
+      for (let t = 0, n = Math.ceil(L / C); t <= n; t++) { const cx = Math.floor((U + dx * t / n) / C), cy = Math.floor((Z + dy * t / n) / C); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) sedd.add((cx + a) * 1e7 + cy + b) }
+      for (const c of sedd) for (const p of H.get(c) || []) { const q = P[p], t = Math.max(0, Math.min(1, ((q.x - U) * dx + (q.y - Z) * dy) / L / L)), d = Math.hypot(U + dx * t - q.x, Z + dy * t - q.y); if (d > 22) continue; const k = (d / 8) ** 2 + 2.5 * (1 - Math.abs(q.a * dx + q.b * dy) / L), f = q.k.get(g); if (f === undefined || k < f) q.k.set(g, k) }
+    }
+  }
+  // Bästa kedjan av vägar genom hela spåret
+  let F = null; const B = []; const slut = i => { if (!F) return; let g = null, b = 1e18; for (const [k, v] of F) if (v < b) { b = v; g = k } for (; i >= 0 && g; i--) { const q = P[i]; M[0] += q.l; [SOFT, NATUR, WATER, SKOG, LED, STAD].forEach((f, n) => { if (g[1] & f) M[n + 1] += q.l }); g = B[i].get(g) } };
+  P.forEach((q, i) => {
+    if (q.ny || !q.k.size) { slut(i - 1); F = null } let mb = 1e18, mg = null; if (F) for (const [g, v] of F) if (v < mb) { mb = v; mg = g }
+    const N = new Map(), T = new Map(); for (const [g, k] of q.k) { const s = F && F.get(g); if (!F) { N.set(g, k); T.set(g, null) } else if (s !== undefined && s <= mb + 6) { N.set(g, s + k); T.set(g, g) } else { N.set(g, mb + 6 + k); T.set(g, mg) } }
+    B.push(T); if (N.size) F = N
+  }); slut(P.length - 1); return M.map(Math.round)
+}
 async function stigar(T) {
   if (!index) index = new Set(await (await dfil('index.json')).json()); const ut = [], ytor = [];
   for (const S of T) {
-    const Q = S.find(q => q.length), K = new Set(), M = [0, 0, 0, 0, 0, 0, 0]; ut.push(K); ytor.push(M); if (!Q) continue; const kx = 111585 * Math.cos(Q[0][1] * Math.PI / 180), ky = 111335, C = 20, H = new Map(), rutor = new Set(); let d = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    const Q = S.find(q => q.length), K = new Set(); ut.push(K); ytor.push([]); if (!Q) continue; const kx = 111585 * Math.cos(Q[0][1] * Math.PI / 180), ky = 111335, C = 20, H = new Map(), rutor = new Set(); let d = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     const satt = (x, y) => { const k = Math.floor(x / C) * 1e7 + Math.floor(y / C), h = H.get(k); h ? h.push(x, y, d) : H.set(k, [x, y, d]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); rutor.add(Math.floor(y / ky / .05) + '_' + Math.floor(x / kx / .1)) };
     for (const q of S) { d += 1e4; for (let i = 0; i < q.length; i++) { const x = q[i][0] * kx, y = q[i][1] * ky; if (i) { const u = q[i - 1][0] * kx, v = q[i - 1][1] * ky, L = Math.hypot(x - u, y - v), n = Math.min(200, Math.floor(L / 8)); for (let t = 1; t <= n; t++) { d += L / (n + 1); satt(u + (x - u) * t / (n + 1), v + (y - v) * t / (n + 1)) } d += L / (n + 1) } satt(x, y) } }
     const nara = (x, y) => { let b = 324, s = -1; const cx = Math.floor(x / C), cy = Math.floor(y / C); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const h = H.get((cx + i) * 1e7 + cy + j); if (h) for (let q = 0; q < h.length; q += 3) { const e = (h[q] - x) ** 2 + (h[q + 1] - y) ** 2; if (e < b) { b = e; s = h[q + 2] } } } return s };
@@ -184,13 +208,14 @@ async function stigar(T) {
         const u = x, v = y; x += w[i]; y += w[i + 1]; const X = x / 1e6 * kx, Y = y / 1e6 * ky; if (X < x0 - 20 || X > x1 + 20 || Y < y0 - 20 || Y > y1 + 20) { a = null; continue }
         const U = u / 1e6 * kx, Z = v / 1e6 * ky, L = Math.hypot(X - U, Y - Z); a = a === null ? nara(U, Z) : a; const b = nara(X, Y); let ok = a >= 0 && b >= 0 && L > 2 && Math.abs(a - b) > L * .5 && Math.abs(a - b) < L * 2 + 25;
         for (let t = 25; ok && t < L; t += 25) ok = nara(U + (X - U) * t / L, Z + (Y - Z) * t / L) >= 0;
-        if (ok) { const p = f(u, v), q = f(x, y), k = p < q ? p + ' ' + q : q + ' ' + p; if (!K.has(k)) { K.add(k); M[0] += L; [SOFT, NATUR, WATER, SKOG, LED, STAD].forEach((b, j) => { if (w[1] & b) M[j + 1] += L }) } } a = b
+        if (ok) { const p = f(u, v), q = f(x, y), k = p < q ? p + ' ' + q : q + ' ' + p; K.add(k) } a = b
       }
     }
   }
-  return { K: ut.map(k => [...k]), Y: ytor.map(m => m.map(Math.round)) }
+  for (let i = 0; i < T.length; i++) ytor[i] = await ytan(T[i]); return { K: ut.map(k => [...k]), Y: ytor }
 }
 onmessage = async ({ data: o }) => {
+  if (o.t === 'ytor') { let Y = null; try { Y = []; for (const S of o.T) Y.push(await ytan(S)) } catch (e) { Y = null } postMessage({ t: 'ytor', Y }); return }
   if (o.t === 'stigar') { let r; try { r = await stigar(o.T) } catch (e) { r = { K: o.T.map(() => []), Y: [] } } postMessage({ t: 'stigar', ...r }); return }
   try {
     if (o.t === 'restore') {
