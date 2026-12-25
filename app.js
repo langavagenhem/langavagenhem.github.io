@@ -1,5 +1,5 @@
 {
-const V='106',$=i=>document.getElementById(i),B=document.body.classList;
+const V='107',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -863,13 +863,13 @@ function bastTid(R){const T=VD&&VD.tim;if(!T||!R||running)return null;const nu=D
  const N=t=>{const h=new Date(t).getHours();return h>=6&&h<22},t0=Math.ceil(nu/9e5)*9e5,A=[];for(let i=0;i<96;i++){const t=t0+i*9e5;A.push(N(t)&&N(t+L)?q(t)-(t-nu)/36e5*.04:99)}
  let m=-1;A.forEach((x,i)=>{if(x<99&&(m<0||x+i*.01<A[m]+m*.01))m=i});if(m<0)return null;let a=m,b=m;const ok=i=>A[i]<A[m]+.2;while(a>0&&ok(a-1))a--;while(b<95&&ok(b+1))b++;return{t:t0+a*9e5,slut:Math.round((t0+b*9e5+L)/9e5)*9e5}}
 function symbolen(k){const b=$('mo');if(!k){if(regnar||!VD&&!RD)return;k=vid(Date.now()).k}if(b.dataset.k!==k){b.dataset.k=k;b.innerHTML=vik(k)}}
-function linjalen(){const R=routes[cur],K=$('rskala'),nu=Date.now(),dygn=!running&&VD&&VD.tim;rTempo=takt();rBit=dygn?9e5:FEM;RSTEG=dygn?12:24;$('rlin').classList.toggle('dygn',!!dygn);rT0=Math.floor(nu/rBit)*rBit;const kvar=R?Math.max(0,R.km-(running?gjort:0))*rTempo*1e3:36e5;rSteg=dygn?192:Math.max(6,Math.min(24,Math.ceil((nu-rT0+kvar)/FEM)));rBast=bastTid(R);rSlut=R?R.km*rTempo*1e3:0;const mal=dygn&&R?rSlut/rBit*RSTEG:-1e3,mm=[];K.textContent='';
+function linjalen(){const R=rFor=routes[cur],K=$('rskala'),nu=Date.now(),dygn=!running&&VD&&VD.tim;rTempo=takt();rBit=dygn?9e5:FEM;RSTEG=dygn?12:24;$('rlin').classList.toggle('dygn',!!dygn);rT0=Math.floor(nu/rBit)*rBit;const kvar=R?Math.max(0,R.km-(running?gjort:0))*rTempo*1e3:36e5;rSteg=dygn?192:Math.max(6,Math.min(24,Math.ceil((nu-rT0+kvar)/FEM)));rBast=bastTid(R);rSlut=R?R.km*rTempo*1e3:0;const mal=dygn&&R?rSlut/rBit*RSTEG:-1e3,mm=[];K.textContent='';
  for(let i=0;i<=rSteg;i++){const t=rT0+i*rBit,e=document.createElement('i'),d=new Date(t),k=dygn?d.getMinutes()===0:d.getMinutes()%15===0;e.className=k&&i||!i?'fem':dygn&&d.getMinutes()%30?'tyst':'';if(!i)e.dataset.t='Nu';else if(k&&i>(dygn?3:1))e.dataset.t=dygn&&!d.getHours()?dagen(t):kls(t);mm[i]=vid(Math.max(nu,t)).mm;if(mm[i]){const s=document.createElement('s');s.style.height=Math.round(Math.min(30,5+Math.sqrt(mm[i])*13))+'px';e.append(s)}K.append(e)}
  // Rundan börjar vid nålen och följer med när man drar
  rMal=dygn&&R?mal:0;const rb=$('rband');rb.hidden=!rMal;rb.textContent='';if(rMal)for(const[t,x]of[['Start',0],['Mål',Math.max(mal,38)]]){const m=document.createElement('span');m.textContent=t;{const p=trumma(x,$('rlin').clientWidth*.5||196);m.style.left=x+(p?p[0]:0)+'px'}rb.append(m)}
  $('rlin').classList.toggle('blot',mm.some(x=>x));$('rlin').setAttribute('aria-valuemax',rSteg);}
 let rCell='';
-function visaTid(){const L=$('rlin'),x=L.scrollLeft,nu=Date.now(),R=routes[cur],K=$('rskala').children,i=Math.round(x/RSTEG);hjul(L,K,RSTEG);rTid=Math.max(nu,rT0+x/RSTEG*rBit);if(x<2)rTid=nu;for(let k=0;k<=rSteg;k++){const e=K[k];e.classList.toggle('nu',k===i);if(!rMal)continue;const d=k*RSTEG-x;if(d<-260||d>260)continue;
+let rFor=null;function visaTid(){if(!running&&routes[cur]&&rFor!==routes[cur]){const x=$('rlin').scrollLeft;linjalen();$('rlin').scrollLeft=x}const L=$('rlin'),x=L.scrollLeft,nu=Date.now(),R=routes[cur],K=$('rskala').children,i=Math.round(x/RSTEG);hjul(L,K,RSTEG);rTid=Math.max(nu,rT0+x/RSTEG*rBit);if(x<2)rTid=nu;for(let k=0;k<=rSteg;k++){const e=K[k];e.classList.toggle('nu',k===i);if(!rMal)continue;const d=k*RSTEG-x;if(d<-260||d>260)continue;
   // Klockslagen tonar undan där rundan ligger
   if(e.dataset.t)e.style.setProperty('--lo',rSnurr?1:Math.max(0,Math.min(1,(Math.min(Math.abs(d),Math.abs(d-Math.max(rMal,38)))-31)/10)));if(e.firstChild)e.firstChild.className=d>=-6&&d<=rMal+3?'':'ute'}
  const visa=i?rT0+i*rBit:nu;{const b=$('nuk');if(b.hidden!==!i)b.hidden=!i}$('rkl').textContent=(new Date(visa).getDate()!==new Date(nu).getDate()?dagen(visa)+' ':'')+kls(visa);L.setAttribute('aria-valuenow',i);L.setAttribute('aria-valuetext',kls(visa));
@@ -882,7 +882,7 @@ function visaTid(){const L=$('rlin'),x=L.scrollLeft,nu=Date.now(),R=routes[cur],
  const h=`<div class="rut tre">${tal_(w.mm?w.namn:w.kanske?sn?'Kanske snö':'Kanske regn':'Regn',(mm<.05?topp?'0,1':'0':komma(mm))+'<small> mm</small>',hel)}${w.temp===undefined?'':tal_('Temperatur',grader(w.temp),'Känns som '+grader(w.kanns))}${w.v===undefined?'':tal_('Vind',Math.round(w.v)+'<small> m/s</small>',Math.round(w.v)<3?'Lugnt':m>.2?'Medvind hem':m<-.2?'Motvind hem':'Växlande')}${bast}</div>`;
  if(h!==rCell){rCell=h;$('rinfo').innerHTML=h}ritaSnart()}
 // Start och mål visas när hjulet står still. Medan det snurrar syns bara klockslagen.
-let rSnurr=false;const rStill=()=>{if(!rSnurr)return;rSnurr=false;$('rv').classList.remove('snurr');if(regnar)visaTid()};
+let rSnurr=false;const rStill=()=>{rSnurr=false;$('rv').classList.remove('snurr');if(regnar)visaTid()};
 $('rlin').addEventListener('scroll',()=>{if(!regnar)return;if(!rSnurr&&rMal&&$('rlin').scrollLeft>1){rSnurr=true;$('rv').classList.add('snurr')}visaTid()},{passive:true});
 const rTill=fjader($('rlin'),()=>RSTEG,rStill);$('nuk').onclick=()=>rTill(0);
 $('rlin').onkeydown=e=>{const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(d){e.preventDefault();$('rlin').scrollBy({left:d*RSTEG})}};
