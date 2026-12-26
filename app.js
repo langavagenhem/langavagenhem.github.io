@@ -665,7 +665,7 @@ function statistik(){const R=routes[cur],A=$('ask');if(!R||!running)return;const
   let fri=-1;h+=['v','t'].flatMap(t=>langsMed(R,t).map(k=>[k,t])).filter(q=>q[0]>gjort).sort((a,b)=>a[0]-b[0]).filter(([k])=>k/T-fri>.08&&(fri=k/T,true)).map(([k,t])=>`<div class="mrk ${t}" style="left:${Math.min(100,k/T*100)}%;top:${L_.vid(k)*H/100+14}px">${t==='t'?'WC':DROPPE}</div>`).join('')}
  V.innerHTML=h;A.append(V);
  const g=el('rut'),cell=(t,v,c)=>{const e=el('cell'),s=document.createElement('span'),b=document.createElement('b');if(c){s.innerHTML=ikon(c);s.classList.add('mi')}s.append(t);tal(b,v);e.append(s,b);e.style.setProperty('--i',1+(g.childNodes.length>>1));g.append(e)};
- cell('Sprunget',num(sprunget));if(fart)cell('Klar',new Date(Date.now()+kvar*fart*1e3).toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'}));
+ cell('Sprunget',num(sprunget));if(fart)cell('I mål',new Date(Date.now()+kvar*fart*1e3).toLocaleTimeString('sv-SE',{hour:'2-digit',minute:'2-digit'}));
  if(R.ytor){let d=0,m=0;for(const [l,s] of R.ytor){const e=d+l;if(s)m+=Math.max(0,e-Math.max(d,gjort));d=e}cell('Grus kvar',num(m),'grus');cell('Asfalt kvar',num(Math.max(0,kvar-m)),'asfalt')}
  if(R.h){const q=R.h.p.slice(Math.floor(f*(R.h.p.length-1)));cell('Stigning kvar',(q.length>4?backar(q).upp:0)+' m')}
  const v=framfor('v'),t=framfor('t');if(v)cell('Vatten om',num(v-gjort));if(t)cell('Toalett om',num(t-gjort));A.append(g)}
