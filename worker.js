@@ -305,7 +305,7 @@ async function planen(o) {
   while (nas > langst && ut.length < 60 && Date.now() - t0 < 6000) {
     const fore = nas, anv = new Set(), vikt = e => bas[e] * (anv.has(e) ? 2.4 : 1); let es = [], u = s, len = 0;
     const ta = r => { for (const e of r) { es.push(e); anv.add(e); len += L[e]; const t = tar.get(e); if (t) for (const p of t) if (kvar[p]) { kvar[p] = 0; nas-- } } };
-    let fj = -1, fd = -1; for (const e of tar.keys()) if (ny(e)) { const h = nadd[A[e]] === st0 ? hem[A[e]] : 0; if (h > fd) { fd = h; fj = e } } if (fj < 0) break;
+    let fj = -1, fd = -1, nj = -1, nd = 1e18; for (const e of tar.keys()) if (ny(e)) { const h = nadd[A[e]] === st0 ? hem[A[e]] : 0; if (h > fd && h < T * .43) { fd = h; fj = e } if (h < nd) { nd = h; nj = e } } if (fj < 0) fj = nj; if (fj < 0) break;
     const f = sok(s, q => q === A[fj] || q === B[fj], e => bas[e] * (ny(e) ? .5 : 1)); if (!f) break; ta(f[1]); u = f[0]; let sist = -1;
     for (; ;) {
       const z = sok(u, q => { for (let j = off[q]; j < off[q + 1]; j++) if (ny(adj[j])) return true; return false }, vikt); if (!z) break;
