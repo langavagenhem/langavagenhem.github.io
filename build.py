@@ -182,12 +182,34 @@ class Plats(osmium.SimpleHandler):
         if w.tags.get("amenity") in ("drinking_water", "toilets"):
             q = [(n.lon, n.lat) for n in w.nodes if n.location.valid()]
             if q: s.ta(w.tags, sum(a for a, _ in q) / len(q), sum(b for _, b in q) / len(q))
-tiles = collections.defaultdict(list); led = []; platser = []
+# Stationer och hållplatser man kan åka till och springa hem ifrån. Hållplatser bara där det är natur runt om.
+GATNAMN = re.compile(r"(vägen|gatan|gränd|stigen|allén|backen|plan|torget|skolan|väg|gata|korset|avfarten|infarten|sjukhus|kyrkogård)$", re.I)
+class Hallplats(osmium.SimpleHandler):
+    def __init__(s): super().__init__(); s.s = {}; s.b = collections.defaultdict(list)
+    def ta(s, t, lon, lat):
+        n = re.sub(r"\s*(T-bana|tunnelbanestation|station|stn)$", "", t.get("name", ""), flags=re.I).strip()
+        if not n or t.get("usage") == "tourism" or t.get("access") in ("private", "no") or any(t.get(k) for k in ("disused", "abandoned", "historic")): return
+        p = (round(lon, 5), round(lat, 5))
+        if t.get("railway") in ("station", "halt", "tram_stop") and t.get("station") not in ("miniature", "funicular"):
+            k = "u" if t.get("station") == "subway" or t.get("subway") == "yes" else "s" if t.get("railway") == "tram_stop" or t.get("station") == "light_rail" else "t"
+            if n not in s.s or k == "t": s.s[n] = (p, k)
+        elif t.get("amenity") == "ferry_terminal": s.s.setdefault(n, (p, "f"))
+        elif t.get("highway") == "bus_stop" and not GATNAMN.search(n): s.b[n].append(p)
+    def node(s, n):
+        if n.location.valid() and len(n.tags): s.ta(n.tags, n.location.lon, n.location.lat)
+tiles = collections.defaultdict(list); led = []; platser = []; hallp = []
 for f in FILES:
     b = osmium.io.Reader(f).header().box()
     rel = Rel(); rel.apply_file(f)
     pl = Plats(); pl.apply_file(f, locations=True); platser += pl.p; print(f, collections.Counter(p[2] for p in pl.p))
     h = H(Grid(b.bottom_left.lon, b.bottom_left.lat, b.top_right.lon, b.top_right.lat), rel); h.apply_file(f, locations=True)
+    hp = Hallplats(); hp.apply_file(f, locations=True); hallp += [[n, *p, k] for n, (p, k) in hp.s.items()]
+    for n, ps in hp.b.items():
+        p = (round(sum(x for x, _ in ps) / len(ps), 5), round(sum(y for _, y in ps) / len(ps), 5)); q = min(ps, key=lambda a: km([a, p]))
+        if n in hp.s or km([p, q]) > .6: continue
+        v = [h.g.at(q[0] + i * .0025, q[1] + j * .0014) for i in range(-2, 3) for j in range(-2, 3)]
+        if sum(1 for x in v if x & 3) >= 12: hallp.append([n, *q, "b"])
+    print("hållplatser", collections.Counter(x[3] for x in hallp))
     for i, parts in h.led.items():
         n, k, lang = rel.rel[i]; L = sum(map(km, parts)); ends = collections.Counter(q for p in parts for q in (p[0], p[-1]))
         if L < .4: continue
@@ -254,6 +276,7 @@ os.makedirs(OUT, exist_ok=True)
 for (y, x), rows in tiles.items():
     with open(f"{OUT}/{y}_{x}.json", "w") as o: json.dump(rows, o, separators=(",", ":"))
 json.dump(sorted(f"{y}_{x}" for y, x in tiles), open(f"{OUT}/index.json", "w"))
+json.dump(sorted(hallp), open(f"{OUT}/hallplatser.json", "w"), separators=(",", ":"), ensure_ascii=False)
 json.dump(sorted(platser), open(f"{OUT}/platser.json", "w"), separators=(",", ":")); led.sort(key=lambda l: l["n"]); json.dump(led, open(f"{OUT}/leder.json", "w"), separators=(",", ":"), ensure_ascii=False)
 print(len(led), "leder:", collections.Counter(l["t"] for l in led))
 print(len(tiles), "rutor", sum(map(len, tiles.values())), "vägar")
