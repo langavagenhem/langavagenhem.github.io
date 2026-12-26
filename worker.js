@@ -133,7 +133,9 @@ function judge(R, o) {
 const ll = i => [+(G.X[i] / KX).toFixed(6), +(G.Y[i] / KY).toFixed(6)];
 // Underlaget i ordning längs rundan: [km, 1 för grus och stig]
 const ytor = es => { const o = []; for (const e of es) { const m = G.F[e] & SOFT ? 1 : 0, l = G.L[e] / 1000, p = o[o.length - 1]; if (p && p[1] === m) p[0] += l; else o.push([l, m]) } return o.map(([l, m]) => [+l.toFixed(3), m]) };
-const send = R => ({ ytor: ytor(R.es), line: R.ns.map(ll), km: R.len / 1000, water: R.water, lit: R.lit, soft: R.soft, delar: R.delar, varv: R.varv, slinga: R.slinga, quiet: R.quiet, natur: R.natur, stad: R.stad, skog: R.skog, led: R.led, und: R.und, fresh: R.fresh, nytt: R.nytt, omr: R.omr, wp: R.wp.slice(1, -1).map(ll) });
+// Det som bryter rytmen: övergångar, trappor och tvära svängar, med plats längs rundan
+const stopp = R => { const { X, Y, L, K, F } = G, o = []; let d = 0; R.es.forEach((e, i) => { if (F[e] & CROSS) o.push([d + L[e] / 2, 1]); else if (K[e] === 14) o.push([d, 2]); if (i && L[e] > 5 && L[R.es[i - 1]] > 5) { const [a, b, c] = [R.ns[i - 1], R.ns[i], R.ns[i + 1]]; let t = Math.abs(Math.atan2(Y[b] - Y[a], X[b] - X[a]) - Math.atan2(Y[c] - Y[b], X[c] - X[b])); if (t > Math.PI) t = 2 * Math.PI - t; if (t > 1.1) o.push([d, .5]) } d += L[e] }); return o.map(([k, v]) => [+(k / 1000).toFixed(3), v]) };
+const send = R => ({ stopp: stopp(R), enkel: R.enkel, till: R.till, ytor: ytor(R.es), line: R.ns.map(ll), km: R.len / 1000, water: R.water, lit: R.lit, soft: R.soft, delar: R.delar, varv: R.varv, slinga: R.slinga, quiet: R.quiet, natur: R.natur, stad: R.stad, skog: R.skog, led: R.led, und: R.und, fresh: R.fresh, nytt: R.nytt, omr: R.omr, wp: R.wp.slice(1, -1).map(ll) });
 // ---- Bort till en slinga, runt den, och tillbaka
 let slingor = [], varvC = new Map();
 const D2 = (a, b) => { const k = 111.585 * Math.cos(a[1] * Math.PI / 180); return Math.hypot((a[0] - b[0]) * k, (a[1] - b[1]) * 111.335) };
@@ -222,7 +224,7 @@ function nlagg(at, S, lat0) {
   N.R.set(at, Int32Array.from(ut).sort())
 }
 // Linjerna för ett urval: antal pass per bit, utjämnat längs varje sträcka, och mjuka kurvor
-function nrita(ids) {
+function nrita(ids, forst) {
   const N = NAT, n = new Int32Array(N.E.length); for (const at of ids) { const R = N.R.get(at); if (R) for (const e of R) n[e]++ }
   const G = new Map(); N.E.forEach(([i, j], e) => { if (!n[e]) return; (G.get(i) || G.set(i, []).get(i)).push([j, e]); (G.get(j) || G.set(j, []).get(j)).push([i, e]) });
   const D = (i, j) => Math.hypot(N.x[i] - N.x[j], N.y[i] - N.y[j]), bort = new Set(), gr = i => G.get(i).filter(z => !bort.has(z[1])), kedja = (i, z, sedd) => { const V = [i], E = []; let [j, e] = z; for (;;) { V.push(j); E.push(e); sedd.add(e); const g = gr(j); if (g.length !== 2) break; const m = g[0][1] === e ? g[1] : g[0]; if (sedd.has(m[1])) break; [j, e] = m } return [V, E] };
@@ -235,9 +237,9 @@ function nrita(ids) {
   const F = []; let max = 0; const niva = v => Math.round(Math.log(v) / Math.log(1.18));
   for (const [V, E] of K) {
     let P = V.map(i => [N.x[i], N.y[i]]); const ring = V[0] === V[V.length - 1]; for (let r = 0; r < 2; r++) P = P.map((p, i) => i && i < P.length - 1 ? [p[0] * .5 + (P[i - 1][0] + P[i + 1][0]) * .25, p[1] * .5 + (P[i - 1][1] + P[i + 1][1]) * .25] : p);
-    const c = E.map((_, i) => { const w = E.slice(Math.max(0, i - 4), i + 5).map(e => n[e]).sort((a, b) => a - b); return w[w.length >> 1] }); for (const v of c) if (v > max) max = v;
+    const c = E.map((_, i) => { const w = E.slice(Math.max(0, i - 4), i + 5).map(e => forst ? forst[e] : n[e]).sort((a, b) => a - b); return w[w.length >> 1] }); for (const v of c) if (v > max) max = v;
     const kx = nplan(N.f[V[0]]), ge = p => [+(p[0] / kx).toFixed(6), +(p[1] / NK).toFixed(6)]; let a = 0;
-    for (let i = 1; i <= c.length; i++) if (i === c.length || niva(c[i]) !== niva(c[a])) { const q = P.slice(a, i + 1), m = c.slice(a, i).sort((x, y) => x - y)[(i - a) >> 1]; let l = 0; for (let t = 1; t < q.length; t++) l += Math.hypot(q[t][0] - q[t - 1][0], q[t][1] - q[t - 1][1]); F.push({ type: 'Feature', properties: { n: m, km: l / 1e3 }, geometry: { type: 'LineString', coordinates: q.map(ge) } }); a = i }
+    for (let i = 1; i <= c.length; i++) if (i === c.length || (forst ? c[i] !== c[a] : niva(c[i]) !== niva(c[a]))) { const q = P.slice(a, i + 1), m = c.slice(a, i).sort((x, y) => x - y)[(i - a) >> 1]; let l = 0; for (let t = 1; t < q.length; t++) l += Math.hypot(q[t][0] - q[t - 1][0], q[t][1] - q[t - 1][1]); F.push({ type: 'Feature', properties: forst ? { f: m, km: l / 1e3 } : { n: m, km: l / 1e3 }, geometry: { type: 'LineString', coordinates: q.map(ge) } }); a = i }
   }
   const O = F.slice().sort((a, b) => a.properties.n - b.properties.n), T = O.reduce((a, f) => a + f.properties.km, 0), kv = q => { let s = 0; for (const f of O) { s += f.properties.km; if (s >= T * q) return f.properties.n } return 1 };
   return { geo: { type: 'FeatureCollection', features: F }, max, steg: [1, kv(.45), kv(.82), max] }
@@ -247,8 +249,8 @@ async function nspar(S) { const ut = []; await ytan(S, ut); return ut }
 let nlev = null;
 function nlevande() { if (nlev) return nlev; const N = NAT; nlev = new Uint8Array(N.x.length); for (const R of N.R.values()) for (const e of R) { nlev[N.E[e][0]] = 1; nlev[N.E[e][1]] = 1 } return nlev }
 // Vilka delar av en runda som redan är sprungna, som andelar av längden
-function ngammalt(L) {
-  const N = NAT, l = nlevande(), f = Math.round(L[0][1] / 2) * 2, kx = nplan(f), B = []; let T = 0;
+function ngammalt(L, utom) {
+  const N = NAT, l = utom ? nnoder([...N.R.keys()].filter(k => !utom.includes(k))) : nlevande(), f = Math.round(L[0][1] / 2) * 2, kx = nplan(f), B = []; let T = 0;
   for (let i = 1; i < L.length; i++) { const u = L[i - 1][0] * kx, v = L[i - 1][1] * NK, X = L[i][0] * kx - u, Y = L[i][1] * NK - v, d = Math.hypot(X, Y); if (!d) continue; const n = Math.max(1, Math.round(d / 10)), a = X / d, b = Y / d, ca = a * a - b * b, cb = 2 * a * b;
     for (let t = 0; t < n; t++) { const x = u + X * (t + .5) / n, y = v + Y * (t + .5) / n, cx = Math.floor(x / NC), cy = Math.floor(y / NC); let g = 0; for (let p = -1; p < 2 && !g; p++) for (let q = -1; q < 2 && !g; q++) for (const m of N.H.get((cx + p) * 1e7 + cy + q) || []) { if (!l[m] || N.f[m] !== f) continue; const D = Math.hypot(N.x[m] - x, N.y[m] - y); if (D < 9 || D < 20 && (N.a[m] * ca + N.b[m] * cb) / (Math.hypot(N.a[m], N.b[m]) || 1) > .3) { g = 1; break } } const s = B[B.length - 1]; if (s && s[1] === g) s[0] += d / n; else B.push([d / n, g]); T += d / n } }
   for (; B.length > 1;) { let i = 0; for (let k = 1; k < B.length; k++) if (B[k][0] < B[i][0]) i = k; if (B[i][0] >= 60) break; const a = B[i - 1], c = B[i + 1]; if (a && c) B.splice(i - 1, 3, [a[0] + B[i][0] + c[0], a[1]]); else if (a) B.splice(i - 1, 2, [a[0] + B[i][0], a[1]]); else B.splice(0, 2, [c[0] + B[0][0], c[1]]) }
@@ -261,21 +263,72 @@ let DELAR = null, delS = null;
 function ndelar(D) {
   DELAR = D.map(d => { const f = Math.round(d.g[0][0][1] / 2) * 2, kx = nplan(f), P = []; let i = 0, x = 0, y = 0; const n = () => { let r = 0, h = 0, b; do { b = d.p.charCodeAt(i++) - 63; r |= (b & 31) << h; h += 5 } while (b >= 32); return r & 1 ? ~(r >> 1) : r >> 1 }; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let q = 0; i < d.p.length; q++) { y += n(); x += n(); const X = x / 1e5 * kx, Y = y / 1e5 * NK, v = (d.v.charCodeAt(q) - 48) / 36 * Math.PI; P.push([X, Y, Math.cos(2 * v), Math.sin(2 * v)]); x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y) } { const mx = P.reduce((a, p) => a + p[0], 0) / P.length, my = P.reduce((a, p) => a + p[1], 0) / P.length, m = P.reduce((a, p) => Math.hypot(p[0] - mx, p[1] - my) < Math.hypot(a[0] - mx, a[1] - my) ? p : a); d.c = [m[0] / kx, m[1] / NK] } return { n: d.n, s: d.s, g: d.g, c: d.c, f, kx, P, b: [x0 - 25, y0 - 25, x1 + 25, y1 + 25] } })
 }
-function nandel(ids) {
-  const N = NAT, l = new Uint8Array(N.x.length); for (const at of ids) { const R = N.R.get(at); if (R) for (const e of R) { l[N.E[e][0]] = 1; l[N.E[e][1]] = 1 } } delS = l;
+function nnoder(ids) { const N = NAT, l = new Uint8Array(N.x.length); for (const at of ids) { const R = N.R.get(at); if (R) for (const e of R) { l[N.E[e][0]] = 1; l[N.E[e][1]] = 1 } } return l }
+function nandel(ids, tyst) {
+  const N = NAT, l = nnoder(ids); if (!tyst) delS = l;
   const ut = []; DELAR.forEach((d, i) => { const [a, b, c, e] = d.b; let nara = false; for (let k = 0; k < l.length && !nara; k++) nara = !!l[k] && N.f[k] === d.f && N.x[k] > a && N.x[k] < c && N.y[k] > b && N.y[k] < e; let h = 0; if (nara) for (const p of d.P) if (nsprungen(p, d.f, l)) h++; ut.push({ i, n: d.n, s: d.s, c: d.c, har: h * .02 >= .2 ? h * .02 : 0, av: d.P.length * .02 }) }); return ut
 }
 function nsprungen(p, f, l) { const N = NAT, cx = Math.floor(p[0] / NC), cy = Math.floor(p[1] / NC); for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (const m of N.H.get((cx + u) * 1e7 + cy + v) || []) { if (!l[m] || N.f[m] !== f) continue; const D = Math.hypot(N.x[m] - p[0], N.y[m] - p[1]); if (D < 8 || D < 21 && (N.a[m] * p[2] + N.b[m] * p[3]) / (Math.hypot(N.a[m], N.b[m]) || 1) > .3) return true } return false }
 // Det som är kvar att springa i en stadsdel, som korta streck
 function nkvar(i) { const d = DELAR[i], K = []; for (const p of d.P) if (!nsprungen(p, d.f, delS)) { const v = Math.atan2(p[3], p[2]) / 2, a = Math.cos(v) * 10.5, b = Math.sin(v) * 10.5; K.push([[(p[0] - a) / d.kx, (p[1] - b) / NK], [(p[0] + a) / d.kx, (p[1] + b) / NK]]) } return { K, g: d.g } }
+// Månaden varje gata sprangs första gången, och hur stadsdelen fylldes på
+function ntider(L, i) {
+  const N = NAT, fm = new Int16Array(N.E.length).fill(999), nm = new Int16Array(N.x.length).fill(999); let mx = 0;
+  for (const [at, m] of L) { mx = Math.max(mx, m); const R = N.R.get(at); if (R) for (const e of R) { if (m < fm[e]) fm[e] = m; for (const n of N.E[e]) if (m < nm[n]) nm[n] = m } }
+  const geo = nrita(L.map(x => x[0]), fm).geo, H = new Array(mx + 1).fill(0), d = DELAR && DELAR[i];
+  if (d) for (const p of d.P) { const cx = Math.floor(p[0] / NC), cy = Math.floor(p[1] / NC); let b = 999; for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (const m of N.H.get((cx + u) * 1e7 + cy + v) || []) { if (nm[m] >= b || N.f[m] !== d.f) continue; const D = Math.hypot(N.x[m] - p[0], N.y[m] - p[1]); if (D < 8 || D < 21 && (N.a[m] * p[2] + N.b[m] * p[3]) / (Math.hypot(N.a[m], N.b[m]) || 1) > .3) b = nm[m] } if (b < 999) H[b]++ }
+  return { geo, H, tot: d ? d.P.length : 0 }
+}
+// Planen för en stadsdel: rundor som tillsammans tar gatorna som är kvar. Varje runda börjar längst bort och tar sedan den närmaste gatan som är ny, så länge det finns kilometer kvar till vägen hem.
+let planN = 0;
+async function planen(o) {
+  const nr = ++planN, d = DELAR[o.i], l = delS, alla = d.P.length, P = d.P.filter(p => !nsprungen(p, d.f, l)).map(p => [p[0] / d.kx, p[1] / NK, p[2], p[3]]), har = alla - P.length; if (!P.length) return { n: 0, R: [] };
+  const bort = Math.max(...P.map(p => D2(p, [o.lon, o.lat]))); await load(o.lon, o.lat, o.km, Math.min(bort + .4, 13)); if (nr !== planN) return null; costs(o);
+  const { X, Y, A, B, L, K, F, off, adj, n, m } = G, s = snapStart(o.lon * KX, o.lat * KY); if (s < 0) return null; const T = o.km * 1000;
+  // Vilka punkter tar varje väg?
+  const R_ = 24, H = new Map(), Q = P.map(p => [p[0] * KX, p[1] * KY, p[2], p[3]]); let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18; Q.forEach((p, i) => { const k = Math.floor(p[0] / R_) * 1e7 + Math.floor(p[1] / R_), h = H.get(k); h ? h.push(i) : H.set(k, [i]); x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]) });
+  const tar = new Map(), kvar = new Uint8Array(P.length); let nas = 0;
+  for (let e = 0; e < m; e++) {
+    const a = A[e], b = B[e]; if (Math.max(X[a], X[b]) < x0 - 15 || Math.min(X[a], X[b]) > x1 + 15 || Math.max(Y[a], Y[b]) < y0 - 15 || Math.min(Y[a], Y[b]) > y1 + 15 || G.comp[a] !== G.comp[s] || UND[e] || !L[e]) continue;
+    const u = (X[b] - X[a]) / L[e], v = (Y[b] - Y[a]) / L[e], c = u * u - v * v, q = 2 * u * v, S = new Set();
+    for (let t = 0, N = Math.max(1, Math.ceil(L[e] / 12)); t <= N; t++) { const x = X[a] + (X[b] - X[a]) * t / N, y = Y[a] + (Y[b] - Y[a]) * t / N, cx = Math.floor(x / R_), cy = Math.floor(y / R_); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const p of H.get((cx + i) * 1e7 + cy + j) || []) if (Math.hypot(Q[p][0] - x, Q[p][1] - y) < 14 && Q[p][2] * c + Q[p][3] * q > .3) S.add(p) }
+    if (S.size) { tar.set(e, [...S]); for (const p of S) if (!kvar[p]) { kvar[p] = 1; nas++ } }
+  }
+  const vinst = e => { const t = tar.get(e); let c = 0; if (t) for (const p of t) c += kvar[p]; return c }, ny = e => { const c = vinst(e); return c > 0 && c * 20 >= Math.min(L[e], 60) * .4 }, start = nas, D = new Float64Array(n), M = new Int32Array(n), klar = new Int32Array(n), Pe = new Int32Array(n); let st = 0;
+  // Kortaste vägen till första noden som uppfyller villkoret
+  const sok = (fran, mal, vikt) => {
+    st++; const hn = [fran], hk = [0]; D[fran] = 0; M[fran] = st; Pe[fran] = -1; const push = (q, k) => { let i = hn.length; hn.push(q); hk.push(k); while (i) { const p = (i - 1) >> 1; if (hk[p] <= k) break; hn[i] = hn[p]; hk[i] = hk[p]; i = p } hn[i] = q; hk[i] = k }, pop = () => { const r = hn[0], q = hn.pop(), k = hk.pop(), z = hn.length; if (z) { let i = 0; for (; ;) { let c = 2 * i + 1; if (c >= z) break; if (c + 1 < z && hk[c + 1] < hk[c]) c++; if (hk[c] >= k) break; hn[i] = hn[c]; hk[i] = hk[c]; i = c } hn[i] = q; hk[i] = k } return r };
+    while (hn.length) { const u = pop(); if (klar[u] === st) continue; klar[u] = st; if (mal(u)) { const r = []; let q = u; while (q !== fran) { const e = Pe[q]; r.push(e); q = A[e] === q ? B[e] : A[e] } return [u, r.reverse()] } for (let j = off[u]; j < off[u + 1]; j++) { const e = adj[j], v = A[e] === u ? B[e] : A[e]; if (klar[v] === st) continue; const k = D[u] + vikt(e); if (M[v] !== st || k < D[v]) { D[v] = k; M[v] = st; Pe[v] = e; push(v, k) } } } return null
+  };
+  const bas = new Float32Array(m); for (let e = 0; e < m; e++) bas[e] = L[e] * Math.min(2, BASE[K[e]]) * (F[e] & LOUD ? 1.25 : 1) * (UND[e] ? 9 : 1);
+  sok(s, () => false, e => L[e]); const hem = D.slice(), nadd = M.slice(), st0 = st, ut = [], t0 = Date.now(), langst = Math.max(alla * .012, 3);
+  while (nas > langst && ut.length < 60 && Date.now() - t0 < 6000) {
+    const fore = nas, anv = new Set(), vikt = e => bas[e] * (anv.has(e) ? 2.4 : 1); let es = [], u = s, len = 0;
+    const ta = r => { for (const e of r) { es.push(e); anv.add(e); len += L[e]; const t = tar.get(e); if (t) for (const p of t) if (kvar[p]) { kvar[p] = 0; nas-- } } };
+    let fj = -1, fd = -1; for (const e of tar.keys()) if (ny(e)) { const h = nadd[A[e]] === st0 ? hem[A[e]] : 0; if (h > fd) { fd = h; fj = e } } if (fj < 0) break;
+    const f = sok(s, q => q === A[fj] || q === B[fj], e => bas[e] * (ny(e) ? .5 : 1)); if (!f) break; ta(f[1]); u = f[0]; let sist = -1;
+    for (; ;) {
+      const z = sok(u, q => { for (let j = off[q]; j < off[q + 1]; j++) if (ny(adj[j])) return true; return false }, vikt); if (!z) break;
+      const [v, r] = z, fe = r.length ? r[r.length - 1] : sist, ri = fe < 0 ? null : (() => { const w = A[fe] === v ? B[fe] : A[fe]; return Math.atan2(Y[v] - Y[w], X[v] - X[w]) })(); let e = -1, bv = 9;
+      for (let j = off[v]; j < off[v + 1]; j++) { const q = adj[j]; if (!ny(q)) continue; const w = A[q] === v ? B[q] : A[q]; let t = ri === null ? 0 : Math.abs(Math.atan2(Y[w] - Y[v], X[w] - X[v]) - ri); if (t > Math.PI) t = 2 * Math.PI - t; if (t < bv) { bv = t; e = q } }
+      const w = A[e] === v ? B[e] : A[e]; if (es.length && len + r.reduce((a, q) => a + L[q], 0) + L[e] + hem[w] * 1.06 > T) break; ta(r); ta([e]); u = w; sist = e
+    }
+    const h = sok(u, q => q === s, e => bas[e] * (anv.has(e) ? 1.7 : 1)); if (!h) break; ta(h[1]); const ns = noder(s, es), k = ns.length, R = judge({ es, ns, len, off: 0, wp: [s, ns[k >> 2], ns[k >> 1], ns[(k * 3) >> 2], s] }, o); R.ger = fore - nas; if (!R.ger) break; ut.push(R);
+    await new Promise(r => setTimeout(r)); if (nr !== planN) return null
+  }
+  if (!ut.length) return { n: 0, R: [] }; ut.sort((a, b) => b.ger - a.ger); let c = har; for (const R of ut) { c += R.ger; R.till = c / alla }
+  const tagit = start - nas, rest = nas > langst ? Math.ceil((nas - langst) / (tagit / ut.length)) : 0; return { n: ut.length + rest, R: ut.slice(0, 12).map(send) }
+}
 async function natet(o) {
-  if (o.op === 'delar') { if (o.D) ndelar(o.D); return nandel(o.L) }
+  if (o.op === 'plan') return planen(o);
+  if (o.op === 'tider') return ntider(o.L, o.i);
+  if (o.op === 'delar') { if (o.D) ndelar(o.D); return nandel(o.L, o.tyst) }
   if (o.op === 'kvar') return nkvar(o.i);
   if (o.op === 'in') { if (o.s) try { nin(o.s) } catch { } return [...NAT.R.keys()] }
   if (o.op === 'lagg') { const ok = []; for (const [at, S] of o.L) try { const P = await nspar(S); if (P.lat === undefined) continue; nlagg(at, P, P.lat); ok.push(at) } catch (e) { console.log('nät', '' + e) } nlev = null; return ok }
   if (o.op === 'bort') { for (const at of o.L) NAT.R.delete(at); nlev = null; return 1 }
   if (o.op === 'visa') return nrita(o.L);
-  if (o.op === 'gammalt') return ngammalt(o.L);
+  if (o.op === 'gammalt') return ngammalt(o.L, o.utom);
   if (o.op === 'ut') return nut()
 }
 async function stigar(T) {
@@ -317,13 +370,23 @@ async function omrade(o, me) {
   }
   return all.sort((a, b) => a.score - b.score)
 }
+// Enkel väg hem: från platser man kan åka till, eller härifrån
+async function hemat(o, me) {
+  const M = o.hem.mal, T = o.km, p0 = M; let K = o.hem.har ? [['', ...o.hem.har]] : o.hem.L.map(x => [...x, D2([x[1], x[2]], p0)]).filter(x => x[4] < 14.5 && x[4] > .6);
+  if (!o.hem.har) { K.sort((a, b) => Math.abs(a[4] * 1.27 - T) - Math.abs(b[4] * 1.27 - T)); const V = []; for (const x of K) if (V.length < 18 && !V.some(y => D2([x[1], x[2]], [y[1], y[2]]) < .7)) V.push(x); K = V }
+  if (!K.length) throw 'Hittar ingen plats att åka till'; await load(p0[0], p0[1], 1, Math.max(...K.map(x => D2([x[1], x[2]], p0))) + .8); if (me !== job) return null; costs(o);
+  const s = snapStart(p0[0] * KX, p0[1] * KY), all = []; if (s < 0) throw 'Hittar ingen väg här';
+  for (const extra of o.hem.har ? [null, 'grus', 'natur'] : [null]) { costs(o, extra); for (const [n, x, y] of K) { const a = snap(x * KX, y * KY); if (a < 0 || a === s || Math.hypot(G.X[a] - x * KX, G.Y[a] - y * KY) > 350) continue; const es = path(a, s, new Set()); await new Promise(r => setTimeout(r)); if (me !== job) return null; if (!es) continue; const ns = noder(a, es), k = ns.length, len = langd(es), R = judge({ es, ns, len, off: o.hem.har ? 0 : Math.abs(len / 1000 - T) / T, wp: [a, ns[k >> 2], ns[k >> 1], ns[(k * 3) >> 2], s] }, o); R.enkel = n || 'här'; all.push(R) } }
+  costs(o); if (!all.length) throw 'Hittar ingen väg hem'; const val = [], lika = (R, P) => { let c = 0; for (const e of R.seen) if (P.seen.has(e)) c += G.L[e]; return c / Math.min(R.len, P.len) }; all.sort((a, b) => a.score - b.score);
+  for (const av of [.12, .22, 9]) { for (const R of av > 1 ? all.sort((a, b) => a.off - b.off) : all) if (val.length < (av > 1 ? 3 : 6) && R.off < av && !val.some(P => P === R || lika(R, P) > .72)) val.push(R); if (val.length > 2) break } return val
+}
 onmessage = async ({ data: o }) => {
   if (o.t === 'nat') { let r = null; try { r = await natet(o) } catch (e) { console.log('nät', '' + (e && e.stack || e)) } postMessage({ id: o.id, r }); return }
   if (o.t === 'ytor') { let Y = null; try { Y = []; for (const S of o.T) Y.push(await ytan(S)) } catch (e) { Y = null } postMessage({ t: 'ytor', Y }); return }
   if (o.t === 'stigar') { let r; try { r = await stigar(o.T) } catch (e) { r = { K: o.T.map(() => []), Y: [] } } postMessage({ t: 'stigar', ...r }); return }
   try {
     if (o.t === 'restore') {
-      ++job; last = o; await load(o.lon, o.lat, o.km); costs(o); snapStart(o.routes[0].line[0][0] * KX, o.routes[0].line[0][1] * KY);
+      ++job; last = o; await load(o.lon, o.lat, o.km, o.min || 0); costs(o); snapStart(o.routes[0].line[0][0] * KX, o.routes[0].line[0][1] * KY);
       routes = o.routes.map(q => {
         const ns = q.line.map(p => G.id.get(Math.round(p[0] * 1e6) * 1e8 + Math.round(p[1] * 1e6))), wps = q.wp.map(p => snap(p[0] * KX, p[1] * KY)), es = []; let ok = ns.every(n => n !== undefined);
         for (let i = 1; ok && i < ns.length; i++) { let b = -1; for (let j = G.off[ns[i - 1]]; j < G.off[ns[i - 1] + 1]; j++) { const e = G.adj[j]; if ((G.A[e] === ns[i] || G.B[e] === ns[i]) && (b < 0 || G.L[e] < G.L[b])) b = e } if (b < 0) ok = false; else es.push(b) }
@@ -359,9 +422,10 @@ onmessage = async ({ data: o }) => {
       let i = c.findIndex(x => x >= o.k - o.w), j = c.findIndex(x => x >= o.k + o.w); if (i < 0) i = 0; if (j < 0) j = R.es.length; const n = snap(o.lon * KX, o.lat * KY);
       const ute = R.es.slice(0, i).concat(R.es.slice(j)), used = new Set(ute), a = n < 0 ? null : path(R.ns[i], n, used); if (a) for (const e of a) used.add(e); const b = a && path(n, R.ns[j], used);
       const N = b && clean(R.es.slice(0, i).concat(a, b, R.es.slice(j)), R.ns[0], 180); if (!N || !N.es.length) { postMessage({ t: 'nej', job: o.job }); return }
-      N.off = 0; const m = N.ns.length; N.wp = [N.ns[0], N.ns[m >> 2], N.ns[m >> 1], N.ns[(m * 3) >> 2], N.ns[0]]; hist.push({ r: o.r, R }); routes[o.r] = judge(N, last); postMessage({ t: 'edit', job: o.job, r: o.r, route: send(routes[o.r]), left: hist.length }); return;
+      N.off = 0; const m = N.ns.length; N.wp = [N.ns[0], N.ns[m >> 2], N.ns[m >> 1], N.ns[(m * 3) >> 2], N.ns[0]]; N.enkel = R.enkel; hist.push({ r: o.r, R }); routes[o.r] = judge(N, last); postMessage({ t: 'edit', job: o.job, r: o.r, route: send(routes[o.r]), left: hist.length }); return;
     }
     const me = ++job; last = o; const p0 = [o.lon, o.lat];
+    if (o.hem) { const val = await hemat(o, me); if (!val) return; routes = val; hist = []; postMessage({ t: 'routes', job: o.job, routes: val.map(send) }); return }
     if (o.omr) {
       const all = await omrade(o, me); if (!all) return; const val = [], lika = (R, P) => { let c = 0; for (const e of R.seen) if (P.seen.has(e)) c += G.L[e]; return c / Math.min(R.len, P.len) };
       for (const [av, lim] of [[.08, .6], [.15, .75], [.4, .85]]) { for (const R of all) if (val.length < 5 && R.off < av && !val.some(P => P === R || lika(R, P) > lim)) val.push(R); if (val.length > 2) break }
