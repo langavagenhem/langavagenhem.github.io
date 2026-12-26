@@ -1,5 +1,5 @@
 {
-const V='136',$=i=>document.getElementById(i),B=document.body.classList;
+const V='137',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -554,9 +554,11 @@ let tillManad=()=>{};async function listaRita(){const n=++liN,Q=$('lisl'),K=$('l
  if(q.length){const U=[];for(const s of L){if(performance.now()-t0>12){await new Promise(r=>setTimeout(r));if(n!==liN)return;t0=performance.now()}const O=ordFor(s);if(q.every(w=>O.some(o=>o.startsWith(w))))U.push(s)}L=U}
  Q.onscroll=null;tillManad=()=>{};$('lisx').hidden=q.length>0;K.textContent='';if(!L.length){const p=document.createElement('p');p.textContent='Inga träffar';K.append(p);return}
  const man=FI.ord==='nyast',mn=s=>{const d=new Date(s.at);return d.getFullYear()*12+d.getMonth()},MS=new Map(),MG=new Map();for(const s of L){const m=mn(s);MS.set(m,(MS.get(m)||0)+s.km);MG.has(m)?MG.get(m).push(s):MG.set(m,[s])}let k=0,forr=-1,D_=K;const MH=new Map();
- const fler=()=>{for(const s of L.slice(k,k+=30)){if(man&&mn(s)!==forr){forr=mn(s);const h=el('mh'),t=new Date(s.at).toLocaleDateString('sv-SE',{month:'long',year:'numeric'}),u=document.createElement('span');h.textContent=t[0].toUpperCase()+t.slice(1);u.textContent=stort(MS.get(forr));h.append(u);MH.set(forr,h);D_=document.createElement('section');K.append(D_);D_.append(h);const D=q.length?null:hojdpunkter(forr,MG);if(D)D_.append(D)}D_.append(hradFor(s,()=>{const y=Q.scrollTop;gatNy(1);listaRita().then(()=>{Q.scrollTop=y})},man))}};fler();
+ const fler=(antal=30)=>{for(const s of L.slice(k,k+=antal)){if(man&&mn(s)!==forr){forr=mn(s);const h=el('mh'),t=new Date(s.at).toLocaleDateString('sv-SE',{month:'long',year:'numeric'}),u=document.createElement('span');h.textContent=t[0].toUpperCase()+t.slice(1);u.textContent=stort(MS.get(forr));h.append(u);MH.set(forr,h);D_=document.createElement('section');K.append(D_);D_.append(h);const D=q.length?null:hojdpunkter(forr,MG);if(D)D_.append(D)}D_.append(hradFor(s,()=>{const y=Q.scrollTop;gatNy(1);listaRita().then(()=>{Q.scrollTop=y})},man))}};fler();
  tillManad=a=>{while(k<L.length&&!MH.has(a))fler();const h=MH.get(a);if(!h)return;for(let i=0;i<2&&k<L.length;i++)fler();const y=h.nextSibling.getBoundingClientRect().top-Q.getBoundingClientRect().top+Q.scrollTop-h.offsetHeight;Q.scrollTo({top:y,behavior:lugnt.matches||Math.abs(y-Q.scrollTop)>3000?'auto':'smooth'})};
- Q.onscroll=()=>{while(k<L.length&&Q.scrollHeight-Q.scrollTop-Q.clientHeight<900)fler()}}
+ // Resten läggs till i lugn och ro medan listan står still, så att inget byggs om mitt i en snabb scroll
+ let rort=performance.now();Q.onscroll=()=>{rort=performance.now();while(k<L.length&&Q.scrollHeight-Q.scrollTop-Q.clientHeight<900)fler()};
+ const fyllPa=()=>{if(n!==liN||!liOpp||k>=L.length)return;if(performance.now()-rort>180)fler(12);setTimeout(fyllPa,40)};setTimeout(fyllPa,600)}
 $('lisb').onclick=()=>listaBort();
 // Svep från vänsterkanten för att backa. Sidan följer fingret, och släpper du tidigt glider den tillbaka.
 {const Y=$('lista');let d=null;const slut=e=>{if(!d)return;const o=d;d=null;Y.classList.remove('dras');Y.style.transform='';if(o.pa&&e.type!=='touchcancel'&&(o.x>innerWidth*.35||o.v>.45))listaBort()};
