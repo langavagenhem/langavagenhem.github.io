@@ -5,7 +5,7 @@ async function hamta(v) {
   if ((await versioner()).includes(v)) return true;
   const r = await fetch('./?v=' + v + '.' + Date.now(), { cache: 'no-store' }), html = await r.text();
   if (!r.ok || !html.includes('app.js?v=' + v + '"')) return false;
-  const L = [...html.matchAll(/(?:src|href)="([^"#:]+)"/g)].map(m => m[1]).concat('worker.js?v=' + v, 'vader.js?v=' + v), c = await caches.open(FORE + v);
+  const L = [...html.matchAll(/(?:src|href)="([^"#:]+)"/g)].map(m => m[1]).concat('worker.js?v=' + v, 'vader.js?v=' + v, 'ort.js?v=' + v), c = await caches.open(FORE + v);
   await Promise.all([...new Set(L)].map(async u => { const gammal = /^(lib|icon)/.test(u) && await caches.match(u), q = gammal || await fetch(u, { cache: 'no-cache' }); if (!q.ok) throw u; await c.put(u, q) }));
   await c.put('./', new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } })); await c.put('_klar', new Response('1'));
   for (const k of await caches.keys()) if (k.startsWith(FORE) && +k.slice(FORE.length) < v) await caches.delete(k);

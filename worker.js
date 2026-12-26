@@ -1,7 +1,13 @@
 // Räknar fram rundor. Allt sker på telefonen, positionen skickas ingenstans.
 // Kartdata sparas på telefonen. DV ändras bara när kartdatan byggs om.
 const DV = '1';
+// Orter du hämtat själv ligger i ett eget förråd och läggs ihop med resten
+const egen = async p => { const c = self.caches ? await caches.open('egna').catch(() => null) : null, r = c && await c.match(new URL('egna/' + p, location.href.split('?')[0]).href); return r ? r.json() : null };
 async function dfil(p) {
+  const e = await egen(p).catch(() => null); if (!e) return dfil0(p);
+  return new Response(JSON.stringify(/^\d/.test(p) ? e : (await (await dfil0(p)).json()).concat(e)))
+}
+async function dfil0(p) {
   const u = new URL('d/' + p + '?d=' + DV, location.href.split('?')[0]).href, c = self.caches ? await caches.open('data').catch(() => null) : null; let r = c && await c.match(u); if (r) return r;
   try { r = await fetch(u); if (!r.ok) throw r.status } catch (e) { r = c && await c.match(u, { ignoreSearch: true }); if (r) return r; throw e }
   if (c) { const k = r.clone(); c.keys(u, { ignoreSearch: true }).then(L => Promise.all(L.map(x => c.delete(x)))).then(() => c.put(u, k)).catch(() => {}) }
@@ -397,6 +403,7 @@ onmessage = async ({ data: o }) => {
     }
     if (o.t === 'ordna') { routes = o.o.map(i => routes[i]); return }
     if (o.t === 'klar') { hist = []; return }
+    if (o.t === 'nyort') { index = null; return }
     if (o.t === 'slingor') { slingor = o.l; return }
     // Vald slinga: dit, runt och hem från där du är
     if (o.t === 'slinga') {
