@@ -1,5 +1,5 @@
 {
-const V='119',$=i=>document.getElementById(i),B=document.body.classList;
+const V='120',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -176,9 +176,9 @@ const same=(a,b)=>a.km.toFixed(3)===b.km.toFixed(3)&&a.line.length===b.line.leng
 const isSaved=R=>saved.findIndex(s=>same(s.route,R));
 const fit=R=>{if(kompass&&!editing)return;const b=new maplibregl.LngLatBounds();R.line.forEach(p=>b.extend(p));map.fitBounds(b,{padding:{top:84+topp_(),left:52,right:84,bottom:Math.min(vis,HH()*.66)+58},duration:passat?650:0,easing:t=>1-(1-t)**3});passat=true};let passat=false;
 let ritar=0,sistRitad=null;
-let strackP=1;const strack=p=>{strackP=p;for(const [l,c] of [['rt0',kantF()],['rt1',ACC]]){let g=p>=1?undefined:p<=0?['step',['line-progress'],'rgba(0,0,0,0)',1,'rgba(0,0,0,0)']:['step',['line-progress'],c,p,'rgba(0,0,0,0)'];const pa_=passet(routes[cur]),G0=pa_?BLEK():GRA(),u=l==='rt1'&&p>0&&nyttPa&&routes[cur]&&(pa_?pa_.u:routes[cur].ut);if(u&&u.length){g=['step',['line-progress'],u[0][1]?ACC:G0];let d=0;for(let i=1;i<u.length;i++){d+=u[i-1][0];if(d>=p||d>=.99999)break;g.push(d,u[i][1]?ACC:G0)}if(p<1)g.push(p,'rgba(0,0,0,0)');if(g.length<4)g.push(1,g[2])}map.setPaintProperty(l,'line-gradient',g)}visa(p>=1)};
+let strackP=1;const strack=p=>{strackP=p;for(const [l,c] of [['rt0',kantF()],['rt1',ACC]]){let g=p>=1?undefined:p<=0?['step',['line-progress'],'rgba(0,0,0,0)',1,'rgba(0,0,0,0)']:['step',['line-progress'],c,p,'rgba(0,0,0,0)'];if(running&&l==='rt1'){map.setPaintProperty(l,'line-gradient',['step',['line-progress'],BLEK(),1,BLEK()]);continue}const pa_=passet(routes[cur]),G0=pa_?BLEK():GRA(),u=l==='rt1'&&p>0&&nyttPa&&routes[cur]&&(pa_?pa_.u:routes[cur].ut);if(u&&u.length){g=['step',['line-progress'],u[0][1]?ACC:G0];let d=0;for(let i=1;i<u.length;i++){d+=u[i-1][0];if(d>=p||d>=.99999)break;g.push(d,u[i][1]?ACC:G0)}if(p<1)g.push(p,'rgba(0,0,0,0)');if(g.length<4)g.push(1,g[2])}map.setPaintProperty(l,'line-gradient',g)}visa(p>=1)};
 let tyD=[],tyZ=0;
-const visa=v=>{for(const [l,k] of [['ty0','line'],['ty1','line'],['ty2','circle']])map.setPaintProperty(l,k+'-opacity',v&&!passet(routes[cur])?1:0);map.setPaintProperty('pil','icon-opacity',v?1:0)};
+const visa=v=>{for(const [l,k] of [['ty0','line'],['ty1','line'],['ty2','circle']])map.setPaintProperty(l,k+'-opacity',v&&!running&&!passet(routes[cur])?1:0);map.setPaintProperty('pil','icon-opacity',v&&!running?1:0)};
 // Delar rundan i grus och asfalt. Stumpar under 25 m räknas till det som ligger runt om.
 function underlag(R){tyD=[];const F=[],c=langs(R),T=c[c.length-1],Y=[];for(const [l,s] of R.ytor||[[1,0]]){const q=Y[Y.length-1];if(q&&q[1]===s)q[0]+=l;else Y.push([l,s])}
  for(;Y.length>2;){let i=1;for(let k=1;k<Y.length-1;k++)if(Y[k][0]<Y[i][0])i=k;if(Y[i][0]>=.025)break;Y.splice(i-1,3,[Y[i-1][0]+Y[i][0]+Y[i+1][0],Y[i-1][1]])}
@@ -200,7 +200,7 @@ function rita(R,anim){const me_=++ritar,S=map.getSource('rt');if(!R){sistRitad=n
  const D=1000;let t0=0;const steg=t=>{if(me_!==ritar)return;t0=t0||t+90;const x=Math.max(0,Math.min(1,(t-t0)/D)),e=x<.5?4*x**3:1-(2-2*x)**3/2;strack(x>=1?1:Math.max(.0001,Math.min(.9999,e)));if(x<1)requestAnimationFrame(steg)};requestAnimationFrame(steg)}
 function draw(f){
  const R=routes[cur];$('go').disabled=!R&&!gatl;for(const i of ['save','gpx'])$(i).style.visibility=R?'':'hidden';for(const i of ['flip'])$(i).style.display=R?'':'none';
- if(!ready)return;marks.forEach(m=>m.remove());marks=[];rita(R,f&&!running);if(!R)return;
+ if(!ready)return;marks.forEach(m=>m.remove());marks=[];rita(R,f&&!running);nasta();if(!R)return;
  const pa_=passet(R),vid_=k=>{const c=langs(R);let i=c.findIndex(z=>z>=k);if(i<1)i=i<0?c.length-1:1;const f=Math.max(0,Math.min(1,(k-c[i-1])/((c[i]-c[i-1])||1))),a=R.line[i-1],b=R.line[i];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]},M_=(e,p,o)=>marks.push(new maplibregl.Marker({subpixelPositioning:true,element:e,...o}).setLngLat(p).addTo(map));
  if(pa_)pa_.I.forEach(([a],i)=>{const e=el('');e.append(el('km int',i+1));M_(e,vid_(a))});if(R.enkel)M_(el('st','Hem'),R.line[R.line.length-1],{anchor:'top',offset:[0,15]});
  let d=0,n=1;if(!pa_)for(let i=1;i<R.line.length;i++){const a=R.line[i-1],b=R.line[i],l=dist(a,b);const hopp=R.km>32?5:R.km>21?2:1;while(d+l>=n&&n<R.km-.3){const f=(n-d)/l;if(n%hopp){n++;continue}const E=el('km');{const s=el('kmi',n);E.className='';E.append(s);s.className='km';s.style.animationDelay=f&&!running?(60+1000*(e=>e<.5?Math.cbrt(e/4):1-Math.cbrt(2*(1-e))/2)(n/R.km)|0)+'ms':'0s'}marks.push(new maplibregl.Marker({subpixelPositioning:true,element:E}).setLngLat([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]).addTo(map));n++}d+=l}
@@ -644,7 +644,17 @@ function framme(){const R=routes[cur];if(!R||!running)return;if(me&&!stoppad){co
   fasSag(R);const c=langs(R),k=111.585*Math.cos(me[1]*Math.PI/180);let b=lucka?1e9:.045,x=-1;for(let i=1;i<c.length;i++){if(c[i]<gjort-.05)continue;if(c[i-1]>max)break;const a=R.line[i-1],z=R.line[i],ax=(a[0]-me[0])*k,ay=(a[1]-me[1])*111.335,bx=(z[0]-me[0])*k,by=(z[1]-me[1])*111.335,L=(bx-ax)**2+(by-ay)**2,t=L?Math.max(0,Math.min(1,-(ax*(bx-ax)+ay*(by-ay))/L)):0,d=Math.hypot(ax+t*(bx-ax),ay+t*(by-ay)),p=c[i-1]+(c[i]-c[i-1])*t;
    if(lucka){const w=Math.abs(p-mal)+d*6;if(d<.09&&w<b){b=w;x=p}}else if(d<b-.004){b=d;x=p}}if(x>gjort){gjort=x;kv.set('gjort',gjort);kv.set('fixT',nu)}
   if(ready&&!svart&&gjort>.02){const j=c.findIndex(v=>v>=gjort),l=R.line.slice(0,j<0?c.length:j);if(j>0){const f=(gjort-c[j-1])/((c[j]-c[j-1])||1),a=R.line[j-1],b=R.line[j];l.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f])}if(l.length>1)map.getSource('rtg').setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:l}})}}
- say(gjort.toFixed(1).replace('.',',')+' av '+num(R.km),tidrad());lopa();if(R.h)visaHojd()}
+ nasta();say(gjort.toFixed(1).replace('.',',')+' av '+num(R.km),tidrad());lopa();if(R.h)visaHojd()}
+// Medan du springer syns bara det som kommer närmast starkt. Resten av rundan är blek och det du sprungit är grått, så att du ser vart du ska även där rundan korsar sig själv.
+const NASTA=.6;let naK=-1,naR=null;
+function nasta(){if(!ready)return;const R=running&&!svart?routes[cur]:null;if(!map.getSource('nasta')){if(!R)return;map.addSource('nasta',{type:'geojson',data:empty,lineMetrics:true});map.addSource('napil',{type:'geojson',data:empty});const o=map.getLayer('gatunamn')?'gatunamn':undefined,L={'line-join':'round','line-cap':'round'},B=(a,b)=>['interpolate',['linear'],['zoom'],11,a,15,b];map.addLayer({id:'na0',type:'line',source:'nasta',layout:L,paint:{'line-width':B(9.5,14)}},o);map.addLayer({id:'na1',type:'line',source:'nasta',layout:L,paint:{'line-width':B(6,10)}},o);
+  map.addLayer({id:'na2',type:'symbol',source:'napil',layout:{'icon-image':'pil','icon-rotate':['get','b'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true,'icon-size':['interpolate',['linear'],['zoom'],11,.55,13,.7,15,1.1]}})}
+ if(!R){if(naR){naR=null;naK=-1;map.getSource('nasta').setData(empty);map.getSource('napil').setData(empty);map.setPaintProperty('rtg','line-color',mork()?'#6b3423':'#ffc2b1')}return}
+ const k=Math.floor(gjort*50)/50;if(naR===R.line&&k===naK)return;const c=langs(R),T=c[c.length-1],vid=x=>{let i=c.findIndex(z=>z>=x);if(i<1)i=i<0?c.length-1:1;const f=Math.max(0,Math.min(1,(x-c[i-1])/((c[i]-c[i-1])||1))),a=R.line[i-1],b=R.line[i];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]};
+ if(naR!==R.line){const F=[];for(let x=.03;x<T-.01;x+=.04){const a=vid(x-.006),b=vid(x+.006),v=Math.atan2((b[0]-a[0])*Math.cos(a[1]*Math.PI/180),b[1]-a[1])*180/Math.PI;F.push({type:'Feature',properties:{k:x,b:v-90},geometry:{type:'Point',coordinates:vid(x)}})}map.getSource('napil').setData({type:'FeatureCollection',features:F});map.setPaintProperty('na0','line-color',kantF());map.setPaintProperty('rtg','line-color',mork()?'#3a3936':'#d3cfc8')}
+ naR=R.line;naK=k;const e=Math.min(T,k+NASTA);if(e-k<.005){map.getSource('nasta').setData(empty);map.setFilter('na2',['<',['get','k'],0]);return}
+ const P=[vid(k),...R.line.filter((_,i)=>c[i]>k+.0005&&c[i]<e-.0005),vid(e)],pa=passet(R),hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),bl=hex(BLEK()),st=[];for(let i=0;i<=24;i++){const t=i/24,x=k+(e-k)*t,inne=!pa||pa.I.some(([a,b])=>x>=a&&x<b),h=hex(inne?ACC:mork()?'#a8492c':'#ff9b7d'),u=e>=T-.001?0:Math.max(0,Math.min(1,(t-.6)/.4));st.push(t,'rgb('+h.map((v,j)=>Math.round(v+(bl[j]-v)*u)).join(',')+')')}
+ map.setPaintProperty('na1','line-gradient',['interpolate',['linear'],['line-progress'],...st]);map.getSource('nasta').setData({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:P}});map.setFilter('na2',['all',['>=',['get','k'],k],['<',['get','k'],k+(e-k)*.85]])}
 // Uppdraget läge när du springer: var du är på rundan och vad som är kvar
 let statK='';
 function statistik(){const R=routes[cur],A=$('ask');if(!R||!running)return;const K=[gjort.toFixed(2),sprunget.toFixed(2),Date.now()/15000|0,!!R.h,!!R.ytor,platser.length,stoppad].join();if(K===statK&&A.firstChild)return;statK=K;A.textContent='';
@@ -796,8 +806,8 @@ function nattRita(){if(!svart||!me||!routes[cur])return;const v=riktning===null?
 function nattBild({p,v}){const W=innerWidth,Hh=HH(),q=2;if(nCv.width!==W*q||nCv.height!==Hh*q){nCv.width=W*q;nCv.height=Hh*q}const g=nCv.getContext('2d'),R=routes[cur],kx=111585*Math.cos(p[1]*Math.PI/180),a=v*Math.PI/180,co=Math.cos(a),si=Math.sin(a),X0=W/2,Y0=Hh*.56,m=1.35,xy=c=>{const x=(c[0]-p[0])*kx/m,y=-(c[1]-p[1])*111335/m;return[X0+x*co+y*si,Y0-x*si+y*co]};g.setTransform(q,0,0,q,0,0);g.clearRect(0,0,W,Hh);g.lineCap=g.lineJoin='round';g.lineWidth=7;
  const c=langs(R),L=R.line.map(xy);let i=c.findIndex(x=>x>=gjort);if(i<0)i=c.length-1;const i0=Math.max(1,i),u=Math.max(0,Math.min(1,(gjort-c[i0-1])/((c[i0]-c[i0-1])||1))),M=[L[i0-1][0]+(L[i0][0]-L[i0-1][0])*u,L[i0-1][1]+(L[i0][1]-L[i0-1][1])*u];
  const dra=(P,f)=>{if(P.length<2)return;g.strokeStyle=f;g.beginPath();P.forEach((z,n)=>n?g.lineTo(z[0],z[1]):g.moveTo(z[0],z[1]));g.stroke()};dra([...L.slice(0,i0),M],'#5e2c1e');
- // Det som ligger längre fram än en kilometer tonas ner, så att vägen närmast alltid är tydligast
- const j=c.findIndex(x=>x>gjort+1),n=j<0?c.length:Math.max(i0,j);dra(L.slice(Math.max(i0,n-1)),'#8a3a22');dra([M,...L.slice(i0,n)],'#ff5a2b');
+ // Det som ligger längre fram än 600 meter tonas ner, så att vägen närmast alltid är tydligast
+ const j=c.findIndex(x=>x>gjort+NASTA),n=j<0?c.length:Math.max(i0,j);dra(L.slice(Math.max(i0,n-1)),'#8a3a22');dra([M,...L.slice(i0,n)],'#ff5a2b');
  {const y=Hh-vis-90,G=g.createLinearGradient(0,y,0,y+70);G.addColorStop(0,'rgba(0,0,0,0)');G.addColorStop(1,'#000');g.fillStyle=G;g.fillRect(0,y,W,Hh-y)}
  g.fillStyle='#fff';g.beginPath();g.arc(X0,Y0,11,0,7);g.fill();g.fillStyle='#1677ff';g.beginPath();g.arc(X0,Y0,7.8,0,7);g.fill()}
 nCv.onclick=()=>svartPa(false);addEventListener('pointerdown',e=>{if(svart&&e.target!==nCv)svartPa(false)},{passive:true,capture:true});
