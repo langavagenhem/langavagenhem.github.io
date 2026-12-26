@@ -1,5 +1,5 @@
 {
-const V='140',$=i=>document.getElementById(i),B=document.body.classList;
+const V='141',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -974,13 +974,17 @@ const back=()=>{if(!document.hidden&&Date.now()-fixAt>4000)locate()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(Date.now()-fixAt>6e5)fresh=true;back()});addEventListener('pageshow',back);addEventListener('focus',back);
 setInterval(()=>{if(!document.hidden&&!denied&&Date.now()-fixAt>(running?12000:30000))locate()},6000);
 const from=p=>{start=p;if(!flyttad)map.jumpTo({center:p});ask();near()};
-const visaKarta=()=>B.remove('start');map.once('load',visaKarta);setTimeout(visaKarta,1800);
+let inlast=false;const visaKarta=()=>B.remove('start');map.once('load',visaKarta);setTimeout(visaKarta,1800);
+// Startskärmen följer det som blir klart och släpper när kartan och den första rundan är framme och kameran står still
+{const u=setInterval(()=>{if(!inlast)return;const karta=!B.contains('start'),runda=!B.contains('letar')&&$('len').textContent;startSteg(running?1:.45+(karta?.2:0)+(start?.15:0));if(running){clearInterval(u);startKlar(true)}else if(karta&&runda&&!map.isMoving()){clearInterval(u);startKlar()}},40);setTimeout(()=>clearInterval(u),4000);
+ // Kartan glider in en aning medan resten tonar fram
+ window.startOppna=()=>{if(lugnt.matches||map.isMoving())return;const z=map.getZoom();map.jumpTo({zoom:z-.16});map.easeTo({zoom:z,duration:950,easing:t=>1-(1-t)**4})}}
 (async()=>{
  const st=await kv.get('state');saved=await kv.get('saved')||[];logg=await kv.get('logg')||[];gang=await kv.get('gang')||[];for(const x of gang)x.t=x.t||'gang';gatL=await kv.get('gatL')||[];gatI=new Map(gatL.map((k,i)=>[k,i]));vagval=await kv.get('vagval')||[];borta=await kv.get('borta')||[];medriktning=await kv.get('medriktning')!==false;ritaVal();keys=await kv.get('keys');
  if(!keys){try{keys=JSON.parse(localStorage.getItem('run.keys'))||[];sel=Object.assign(sel,JSON.parse(localStorage.getItem('run.sel')))}catch{keys=keys||[]}if(keys.length)kv.set('keys',keys)}try{localStorage.removeItem('run.keys');localStorage.removeItem('run.sel')}catch{}
  if(st&&st.sel)sel=Object.assign(sel,st.sel,{streets:'nya',pass:'lugnt'});if(sel.feel&&!TYPER.some(t=>t[0]===sel.feel)||st&&+st.v<45)sel.feel=sel.feel==='asfalt'?'':'grus';sel.km=Math.max(KMIN,Math.min(KMAX,Math.round(+sel.km||10)));showSel();step=st&&st.running&&Date.now()-st.running<6*36e5?0:1;
  keys=keys||[];gamla();if(st&&st.routes&&st.routes.length){routes=st.routes;for(const R of routes){delete R.ut;delete R.utV}cur=Math.max(0,Math.min(st.cur||0,routes.length-1));start=st.start;manual=st.manual;if(st.running&&Date.now()-st.running<6*36e5){mode(st.running);gjort=await kv.get('gjort')||0;{const q=await kv.get('spar');if(q){spar=q.p||[];sprunget=q.s||0;spT=q.k||[];ank=spar.length?q.a:null}}fixT=Math.max(running,await kv.get('fixT')||0);stoppad=st.stoppad||0;awake();addEventListener('click',()=>{if(running&&medriktning&&!kompass)medRikt()},{once:true,capture:true})}if(stoppad)pausa(stoppad);if((st.v!==V||Date.now()-(st.at||0)>72e5)&&!running&&start&&routes[cur]&&!routes[cur].ed&&isSaved(routes[cur])<0){reserv=routes;routes=[];ask();to(1)}else{to(running&&!stoppad?0:1);draw(!running);if(running)follow(true);restore()}}else{draw();skelett();letar();to(1);setTimeout(()=>{if(!start&&!busy)say('Hämtar din plats')},4000)}
- nyast();setTimeout(async()=>{if(nyttVal()&&routes[cur])nyttFor(routes[cur]);await ytorOm();ihopa();if(logg.length){Nat.synk();vaderHist()}},2500);
+ inlast=true;nyast();setTimeout(async()=>{if(nyttVal()&&routes[cur])nyttFor(routes[cur]);await ytorOm();ihopa();if(logg.length){Nat.synk();vaderHist()}},2500);
  locate();setTimeout(()=>{if(!start){guess=true;from([16.3665,56.664])}},12000);
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
 })();
