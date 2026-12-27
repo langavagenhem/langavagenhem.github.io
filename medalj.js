@@ -2,7 +2,7 @@
 import * as T from './lib/three.js?v=0.187.0';
 import TYP from './lib/bokstav.js?v=1';
 const {toCreasedNormals}=T;
-export const UTG=1;
+export const UTG=1;const LYS=.42;
 const H=.30,C=.014,PI=Math.PI,rad=g=>g*PI/180;
 // Yta mellan kurvor med lika många punkter
 function yta(K){const p=[];for(let i=0;i<K.length-1;i++){const a=K[i],b=K[i+1];for(let j=0;j<a.length-1;j++)p.push(...a[j],...b[j],...b[j+1],...a[j],...b[j+1],...a[j+1])}
@@ -137,7 +137,7 @@ let bakG=null;
 function baksida(d,b){const c=TON[d.c],B=new T.Group(),karta=b.rutt||b.alla||b.form,tx=mask(karta?bakrad(b.k):baktext(b.k)),g=tx.getContext('2d');if(karta)g.drawImage(bakbild(b),0,0);if(c===SVART)B.add(yttext(tx,c,0,'blast'));else{const q=duk(),e=q.getContext('2d',{willReadFrequently:true});e.fillStyle='#fff';e.beginPath();e.arc(512,512,.944*512,0,7);e.fill();e.globalCompositeOperation='destination-out';e.drawImage(tx,0,0);B.add(yttext(q,c,0,'matt'))}B.position.z=.0035-.095;B.rotation.y=PI;return B}
 function bygg(d){const F=delar(d),c=TON[d.c],mat=material(c),O=new T.Group(),X=new T.Group(),m=(g,q)=>{const o=new T.Mesh(g,q);o.castShadow=q===mat;o.receiveShadow=true;return o};
  for(const g of F.G)X.add(m(g,mat));if(F.hav){const hm=new T.MeshPhysicalMaterial({color:new T.Color(c).multiplyScalar(.30),metalness:1,roughness:.5});for(const g of F.hav)X.add(m(g,hm))}
- X.add(yttext(mask(satt(d,F.t)),c,F.t[2]+.005,'blast'));X.scale.z=.62;bakG=bakG||geometri([bak()])[0];O.add(X,m(bakG,mat));
+ {const o=yttext(mask(satt(d,F.t)),c,F.t[2]+.005,'blast');if(d.lj!==undefined){o.material.emissive=new T.Color(c);o.material.emissiveIntensity=LYS}X.add(o)}X.scale.z=.62;bakG=bakG||geometri([bak()])[0];O.add(X,m(bakG,mat));
  O.children.forEach(o=>o.position.z-=.095);const U=new T.Group();U.rotation.order='YXZ';U.add(O);return U}
 // Ljuset: mörk studio med några stora lådor
 function studio(r){const s=new T.Scene();s.background=new T.Color(0x050506);const l=(x,y,z,w,h,i,c='#fff')=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)};
