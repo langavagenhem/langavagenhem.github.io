@@ -1,5 +1,5 @@
 {
-const V='155',$=i=>document.getElementById(i),B=document.body.classList;
+const V='156',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -50,16 +50,16 @@ const to=(n,refit)=>{if(gatl)refit=false;if(running||regnar)n=Math.min(n,1);{con
  $('grip').onclick=()=>gatl?to(step===3?0:step+1):regnar?vaxla():running?to(step?0:1):valjer?nyRunda(false):to(step===3?0:step+1,true);const matom=()=>{if(hojden()){map.resize();to(step);if(routes[cur]&&!running&&step<3&&!flyttad&&!gatl&&!regnar)fit(routes[cur])}};addEventListener('resize',()=>{hojden();map.resize();to(step)});for(const t of [0,60,250,700,1500,3000])setTimeout(matom,t);for(const n of ['pageshow','focus','orientationchange'])addEventListener(n,()=>{matom();setTimeout(matom,400)});document.addEventListener('visibilitychange',()=>setTimeout(matom,200))}
 // Dra i linjalen eller tryck på en ruta. Rundorna räknas om direkt.
 const KMIN=3,KMAX=42,STEG=24;let sokT=0,drarL=false;
-// Hjulet: strecken ligger på en trumma som vrids under en nål som står still. Allt ritas på en yta ovanpå listan man drar i, annars släpar strecken efter fingret.
+// Hjulet: strecken ligger på en trumma som vrids. Det som kommer till mitten växer och blir orange, ingen nål ligger ovanpå. Allt ritas på en yta ovanpå listan man drar i, annars släpar strecken efter fingret.
 let hjF=null;const hjFarg=()=>{const k=mork()+'|'+!!running;if(hjF&&hjF.k===k)return hjF;const c=getComputedStyle($('sheet')),v=n=>c.getPropertyValue(n).trim(),a=v('--svag').replace(/ /g,',');return hjF={k,ink:running?v('--yta'):v('--ink'),svag:running?'rgba(255,255,255,.3)':`rgba(${a},${.26*(parseFloat(v('--svx'))||1)})`,dim:running?'#a5a29b':v('--dim'),acc:v('--acc'),inne:v('--inne'),ute:v('--ute')}};
 function hjul(L,K,st,inne){const W=L.clientWidth,H=L.clientHeight,R=W*.5;if(!R)return;let C=L.nextElementSibling;if(!C||!C.classList.contains('hjul')){C=document.createElement('canvas');C.className='hjul';C.setAttribute('aria-hidden','true');L.after(C)}const D=Math.min(3,devicePixelRatio||2);if(C.width!==Math.round(W*D)||C.height!==Math.round(H*D)){C.width=Math.round(W*D);C.height=Math.round(H*D);C.style.width=W+'px';C.style.height=H+'px'}C.style.left=L.offsetLeft+'px';C.style.top=L.offsetTop+'px';
  const x=L.scrollLeft,F=hjFarg(),c=C.getContext('2d'),my=H>100?59:31,ly=H>100?83:55,n=K.length,nu=Math.round(x/st),smal=st<20;c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);c.textAlign='center';c.textBaseline='middle';
  const streck=(X,b,h_,y,f)=>{c.fillStyle=f;c.beginPath();c.roundRect(X-b/2,y-h_/2,b,h_,b/2);c.fill()};
  for(let k=Math.max(0,Math.floor((x-R*1.55)/st)),b=Math.min(n-1,Math.ceil((x+R*1.55)/st));k<=b;k++){const d=k*st-x,a=d/R;if(Math.abs(a)>1.5)continue;const e=K[k],X=R+R*Math.sin(a),p=Math.cos(a),o=Math.max(0,Math.min(1,p*1.5-.38));if(!o)continue;const fem=e.classList.contains('fem');
-  c.globalAlpha=o;if(!e.classList.contains('tyst'))streck(X,2,fem?24:16,my,fem?F.ink:F.svag);
+  c.globalAlpha=o;{const u=Math.max(0,1-Math.abs(d)/st),f=u*u*(3-2*u),ty=e.classList.contains('tyst'),h0=ty?0:fem?24:16,b_=2+2*f,hh=h0+(34-h0)*f;if(!ty){c.globalAlpha=o*(1-f);streck(X,b_,hh,my,fem?F.ink:F.svag)}if(f){c.globalAlpha=o*f;streck(X,b_,hh,my,F.acc)}c.globalAlpha=o}
   if(e.firstChild){const h_=parseFloat(e.firstChild.style.height)||0;c.fillStyle=!inne||d>=-6&&d<=inne+3?F.inne:F.ute;c.beginPath();c.roundRect(X-(smal?4:6),H-73-h_,smal?8:12,h_,3);c.fill()}
   if(e.dataset.t){const m=k===nu&&Math.abs(d)<st*.6;c.globalAlpha=o*(smal?Math.max(0,Math.min(1,(p-.7)*7)):1);c.fillStyle=m?F.ink:F.dim;c.font=(m?'600':'400')+' 13px -apple-system,Inter,system-ui,sans-serif';c.fillText(e.dataset.t,X,ly+8)}}
- c.globalAlpha=1;streck(R,4,34,my,F.acc)}
+ c.globalAlpha=1}
 // När hjulet stannat ska det alltid stå mitt på ett streck
 function fjader(L,steg,still){let t=0,tar=false,rull=0;const klar=()=>{if(tar||rull){return}const x=L.scrollLeft,m=Math.round(x/steg())*steg();if(Math.abs(x-m)>.6)L.scrollTo({left:m,behavior:'smooth'});still&&still()},vanta=ms=>{clearTimeout(t);t=setTimeout(klar,ms)};
  L.addEventListener('touchstart',()=>{tar=true;if(rull){cancelAnimationFrame(rull);rull=0;L.style.scrollSnapType=''}},{passive:true});for(const e of ['touchend','touchcancel'])L.addEventListener(e,()=>{tar=false;vanta(160)},{passive:true});L.addEventListener('scroll',()=>vanta(130),{passive:true});
