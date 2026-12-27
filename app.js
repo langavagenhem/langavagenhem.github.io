@@ -1,5 +1,5 @@
 {
-const V='150',$=i=>document.getElementById(i),B=document.body.classList;
+const V='151',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -538,7 +538,7 @@ const nattkl=s=>{const d=new Date(borjan(s));return(d.getHours()*60+d.getMinutes
 // Alla rundor där du springer mest, ovanpå varandra
 function rundhog(L){const K=L.filter(s=>s.l&&s.l.length>1),G=new Map();for(const s of K){const k=Math.round(s.l[0][0]/.12)+'_'+Math.round(s.l[0][1]/.06);G.set(k,(G.get(k)||[]).concat(s))}const M=[...G.values()].sort((a,b)=>b.length-a.length)[0];if(!M)return[];const c=M[M.length>>1].l[0],k=Math.cos(c[1]*Math.PI/180);return K.filter(s=>dist(s.l[0],c)<9).slice(0,600).map(s=>tunna(s.l,70).map(p=>[p[0]*k,p[1]]))}
 function medaljFor([n,s,v,u,x],L,langt){const e=el('');e.innerHTML=v;const tal=e.firstChild?e.firstChild.textContent.trim():'',num_=parseFloat(tal.replace(/\s/g,'').replace('−','-').replace(',','.'))||0,mell=(a,b,c)=>Math.max(b,Math.min(c,a)),d={namn:n+' '+e.textContent,v:tal,u:'',c:'guld'},tid=L.reduce((m,q)=>[Math.min(m[0],q.at),Math.max(m[1],q.at)],[9e15,0]),span=[manad(tid[0]),manad(tid[1])],D=STRK.find(q=>q[0]===n);let b;
- if(n==='Totalt'){Object.assign(d,{f:'varv',a:x<1500?Math.max(1,Math.round(x/25)*25):Math.round(x/100)*100,u:'km',c:'svart'});b=()=>({k:span,alla:rundhog(L)})}
+ if(n==='Totalt'){Object.assign(d,{f:'varv',a:x<1500?Math.max(1,Math.round(x/25)*25):Math.round(x/100)*100,u:'km',c:'svart'});b=()=>({k:span})}
  else if(!s&&typeof x==='number'&&u===null){Object.assign(d,{f:'korn',a:Math.min(900,x),u:n,c:'svart'});b=()=>({k:span})}
  else if(D)Object.assign(d,{f:'timme',a:Math.round(D[1]-.1),u:Math.round(D[1]-.1)+' km'});
  else if(n==='Snabbast')Object.assign(d,{f:'timme',a:mell(Math.round(s.km),3,42),u:s.t==='cykel'?'km/h':'per km'});
