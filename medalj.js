@@ -10,49 +10,58 @@ function yta(K){const p=[];for(let i=0;i<K.length-1;i++){const a=K[i],b=K[i+1];f
  if(n<0)for(let i=0;i<p.length;i+=9)for(let k=0;k<3;k++){const t=p[i+3+k];p[i+3+k]=p[i+6+k];p[i+6+k]=t}return p}
 // Vinkelprofil: [grader, höjd]. Lodräta snitt är två punkter på samma vinkel.
 function vinkel(P,r0,R){const Q=[];P.forEach((p,i)=>{if(i){const q=P[i-1],n=Math.max(1,Math.ceil(Math.abs(p[0]-q[0])/1.6));for(let k=1;k<n;k++)Q.push([q[0]+(p[0]-q[0])*k/n,q[1]+(p[1]-q[1])*k/n])}Q.push(p)});
- return yta(Q.map(([g,z])=>{const s=Math.sin(rad(g)),c=Math.cos(rad(g));return Array.from({length:19},(_,k)=>{const r=r0+(R-r0)*Math.sin(k/18*PI/2);return[r*s,r*c,ton(z,r,0)]})}))}
+ return yta(Q.map(([g,z])=>{const s=Math.sin(rad(g)),c=Math.cos(rad(g));return Array.from({length:19},(_,k)=>{const r=r0+(R-r0)*Math.sin(k/18*PI/2);return[r*s,r*c,z]})}))}
 // Ringar: [cx, cy, radie, höjd]
 const ringar=(L,n=200)=>yta(L.map(([x,y,r,z])=>Array.from({length:n+1},(_,i)=>[x+r*Math.sin(i/n*2*PI),y+r*Math.cos(i/n*2*PI),z])));
 // Ett och samma ämne för alla medaljer: slät kant, samma höjd och samma djup. Mönstret ligger alltid mellan botten B och topp H.
-const D=.088,B=H-D,RK=.957,RI=RK+.002,TOPP=H-.006;
-const amne=()=>[ringar([[0,0,RK+.01,B-.028],[0,0,0,B-.028]],96),ringar([[0,0,.988,H],[0,0,RK+.007,H]],240),ringar([[0,0,1,.02],[0,0,1,H-.018],[0,0,.9985,H-.0105],[0,0,.9945,H-.0045],[0,0,.988,H]],240),ringar([[0,0,RK+.007,H],[0,0,RK+.002,H-.002],[0,0,RK,H-.008],[0,0,RK,B-.03]],240)];
+const D=.088,B=H-D,RK=.938,RI=RK+.002,TOPP=H,MA=.925;
+const amne=()=>[ringar([[0,0,RK+.01,B-.028],[0,0,0,B-.028]],96),ringar([[0,0,.988,H],[0,0,RK,H]],240),ringar([[0,0,1,.02],[0,0,1,H-.018],[0,0,.9985,H-.0105],[0,0,.9945,H-.0045],[0,0,.988,H]],240),ringar([[0,0,RK,H],[0,0,RK,B-.03]],240)];
 // Mitten är lika stor på alla medaljer
-const HUB=.54,mitt=()=>[ringar([[0,0,HUB-.007,H],[0,0,0,H]],240),ringar([[0,0,HUB,B-.03],[0,0,HUB,H-.008],[0,0,HUB-.002,H-.002],[0,0,HUB-.007,H]],240)];
+const HUB=.54,mitt=()=>[ringar([[0,0,HUB,H],[0,0,0,H]],240),ringar([[0,0,HUB,B-.03],[0,0,HUB,H]],240)];
 // En välvd räffla, 0 till 1 tvärs över
 const kupa=u=>B+(TOPP-B)*Math.pow(Math.max(0,1-Math.pow(Math.abs(2*u-1),2.3)),.62);
 // Punkterna tätnar mot dalarna så att kurvan blir jämn
 const tat=q=>Array.from({length:q+1},(_,k)=>(1-Math.cos(k/q*PI))/2);
-// Spåren grundar upp och slutar mjukt en bit innan kanten
-const ton=(z,x,y,ut=.34)=>{const t=Math.min(1,Math.max(0,(RI-Math.hypot(x,y))/ut));return TOPP-(TOPP-z)*(1-(1-t)*(1-t))};
-// Räfflor längs y, från y0(x) till kanten
-const raffla=(n,fran,vrid=p=>p)=>{const T_=tat(Math.max(16,Math.round(240/n))),h=2*RI/n,K=[];for(let i=0;i<n;i++)for(const u of T_){const x=-RI+h*(i+u),Y=Math.sqrt(Math.max(0,RI*RI-x*x)),a=fran(Y),z=kupa(u);const tva=fran(1)<0,N=tva?64:32,q=tva&&Math.abs(x)<HUB?Math.sqrt(HUB*HUB-x*x):0;K.push(Array.from({length:N+1},(_,k)=>{let y;if(tva){const s=k<N/2?-1:1,t=Math.abs(k-N/2)/(N/2);y=s*(q+(Y-q)*(1-Math.cos(t*PI))/2)}else y=a+(Y-a)*Math.sin(k/N*PI/2);return vrid([x,y,ton(z,x,y)])}))}return yta(K)};
-// Slät halva i höjd med kanten, med ett rakt snitt mot mönstret. t=-1 nedåt, 1 uppåt
-const slat=t=>{const N=120,r=RK+.0065,K=[],F=[];for(let i=0;i<=N;i++){const x=-r*Math.cos(i/N*PI),y=t*r*Math.sin(i/N*PI),a=t*Math.min(.006,Math.abs(y));K.push([[x,0,B-.03],[x,0,H-.006],[x,t*Math.min(.002,Math.abs(y)),H-.0015],[x,a,H]]);F.push([[x,a,H],[x,y,H]])}return[yta(K),yta(F)]};
+// Ett spår: en rundad fräs med skarp kant. q är avståndet från spårets mitt, 0 till 1.
+const FR=1.1,FK=Math.sqrt(FR*FR-1),fras=q=>q>=1?0:(Math.sqrt(FR*FR-q*q)-FK)/(FR-FK),djupt=w=>Math.min(D*.92,w*.85);
+const US=[-1,-.97,-.9,-.8,-.66,-.5,-.33,-.16,0,.16,.33,.5,.66,.8,.9,.97,1];
+// Raka spår som kapas rent av en cirkel strax innanför kanten. C är spårens mitt, w halva bredden.
+// nav: spåren kapas även runt mitten. Annars börjar de från mittlinjen, och med oppen=true går de rakt igenom.
+const tvarsNog=w=>{const n=Math.max(16,2*Math.ceil(w/.012));return Array.from({length:n+1},(_,i)=>-Math.cos(i/n*PI)*.5+(i/n-.5))};
+function spar(C,w,{lo=-1,nav=false,oppen=false,vrid=p=>p}){const E=.962,g=djupt(w),ut=[],kol=[],U=tvarsNog(w),mer=(a,b)=>{const n=Math.max(1,Math.ceil((b-a)/.02));for(let i=0;i<=n;i++)kol.push([a+(b-a)*i/n,1])};let x0=lo*E;for(const c of C){mer(x0,c-w);for(const u of U)kol.push([c+w*u,Math.abs(u)]);x0=c+w}mer(x0,E);
+ for(const t of nav||oppen?[1,-1]:[1]){const K=kol.map(([x,q])=>{const Y=Math.sqrt(Math.max(0,E*E-x*x)),b=Math.sqrt(Math.max(0,MA*MA-x*x)),a=nav&&Math.abs(x)<HUB?Math.sqrt(HUB*HUB-x*x):0,z=H-g*fras(q),kant=a||!nav&&!oppen?H:z;return[[0,kant],[a,kant],[a,z],[(a+b)/2,z],[b,z],[b,H],[Math.max(Y,b),H]].map(([y,z])=>vrid([x,t*y,z]))});ut.push(yta(K))}return ut}
+const jamna=(n,w)=>{const p=2*MA/n;return Array.from({length:n},(_,i)=>-MA+p*(i+.5))};
+const radie=(n,b=2*MA/n)=>b*.455;
+// Slät halva: t=-1 nedåt, 1 uppåt
+const slat=t=>{const N=120,F=[];for(let i=0;i<=N;i++){const x=-.962*Math.cos(i/N*PI);F.push([[x,0,H],[x,t*.962*Math.sin(i/N*PI),H]])}return[yta(F)]};
 // Dag och natt är varandras spegelbilder: ett steg per timme, som reser sig mot talet eller sjunker mot det
-function himmel(n,t,cy=-t*.27){n=Math.max(3,Math.min(9,n));const N=240,K=[],ring=(u,z)=>{const q=RI+(HUB-RI)*u;return Array.from({length:N+1},(_,k)=>{const v=k/N*2*PI,s=Math.sin(v),c=Math.cos(v),w=(RI-HUB)/n-Math.abs(cy)/n*(c*(cy<0?-1:1)),g=Math.min(TOPP-B,Math.max(.004,w*.95));const X=q*s,Y=cy*u+q*c;return[X,Y,ton(TOPP-g*(1-z),X,Y,.16)]})};for(let i=0;i<n;i++)for(let k=0;k<=16;k++){const v=k/16;K.push(ring((i+v)/n,t>0?1-Math.cos(v*PI/2):Math.cos(v*PI/2)))}return{y:[...amne(),yta(K),...mitt().map(p=>p.map((v,i)=>i%3===1?v+cy:v))],t:[0,cy,H]}}
+function himmel(n,t,cy=-t*.27){n=Math.max(3,Math.min(9,n));const N=240,K=[],ring=(u,z)=>{const q=RI+(HUB-RI)*u;return Array.from({length:N+1},(_,k)=>{const v=k/N*2*PI,s=Math.sin(v),c=Math.cos(v),w=(RI-HUB)/n-Math.abs(cy)/n*(c*(cy<0?-1:1)),g=Math.min(D*.92,Math.max(.004,w*.95));return[q*s,cy*u+q*c,H-g*(1-z)]})};for(let i=0;i<n;i++)for(let k=0;k<=16;k++){const v=k/16;K.push(ring((i+v)/n,t>0?1-Math.cos(v*PI/2):Math.cos(v*PI/2)))}return{y:[...amne(),yta(K),...mitt().map(p=>p.map((v,i)=>i%3===1?v+cy:v))],t:[0,cy,H]}}
 const blad=(P)=>vinkel(P,HUB-.01,RI);
-const valv=u=>(kupa(u)-B)/(TOPP-B),djup=(k,b)=>TOPP-Math.min(TOPP-B,Math.max(.004,b))*(1-k);
-// Jordklotets längdgrader: ju längre bort, desto fler
-function glob(n){const Ys=Array.from({length:81},(_,i)=>-RI*Math.cos(i/80*PI)),K=[];for(let i=0;i<n;i++)for(const u of tat(12)){const a=-PI/2+PI*i/n,b=a+PI/n,A=Math.sin(a),C_=Math.sin(b);K.push(Ys.map(y=>{const X=Math.sqrt(Math.max(0,RI*RI-y*y)),x=X*(A+(C_-A)*u);return[x,y,ton(djup(valv(u),X*(C_-A)*.8),x,y,.2)]}))}return yta(K)}
-// Kvarter: plana block med gatorna som smala spår emellan
-function kvarter(n){const h=2*RI/n,g=Math.min(.16,.045/h),U=[0,.12,.28,.46,.64,.82,1].map(t=>t*g),S_=[...U,.3,.5,.7,...U.map(u=>1-u).reverse()],f=u=>{const t=Math.min(1,Math.min(u,1-u)/g);return Math.sin(t*PI/2)},L=[];for(let i=0;i<n;i++)for(const u of S_.slice(i?1:0))L.push([-RI+h*(i+u),f(u)]);return yta(L.map(([x,a])=>{const Y=Math.sqrt(Math.max(0,RI*RI-x*x));return L.map(([y,b])=>{const v=Math.max(-Y,Math.min(Y,y));return[x,v,ton(djup(a*b,.07),x,v,.08)]})}))}
+// Jordklotets längdgrader: ju längre bort, desto fler. Spåren löper ihop i polerna.
+function glob(n){const Ys=Array.from({length:97},(_,i)=>-MA*Math.cos(i/96*PI)),E=.962,K=[],rad__=(f,z)=>K.push(Ys.map(y=>{const X=Math.sqrt(Math.max(0,MA*MA-y*y));return[X*f,y,z(X)]}));
+ for(let i=0;i<n;i++){const a=-PI/2+PI*(i+.1)/n,b=-PI/2+PI*(i+.9)/n,A=Math.sin(a),C_=Math.sin(b);for(const u of US)rad__((A+C_)/2+(C_-A)/2*u,X=>H-djupt(X*(C_-A)/2)*fras(Math.abs(u)))}
+ return[yta(K),ringar([[0,0,E,H],[0,0,MA,H]],192)]}
+// Kvarter: plana block med gatorna som fräta spår emellan
+function kvarter(n){const h=2*RI/n,w=Math.min(.04,h*.13),L=[];for(let i=0;i<=n;i++){const c=-RI+h*i;if(i){const N=i===1||i===n?48:12;for(let k=1;k<N;k++)L.push([c-h+w+(h-2*w)*k/N,0])}for(const u of US)if((i||u>=0)&&(i<n||u<=0))L.push([c+w*u,i&&i<n?fras(Math.abs(u)):0])}const g=djupt(w);return yta(L.map(([x,a])=>{const Y=Math.sqrt(Math.max(0,RI*RI-x*x));return L.map(([y])=>{const v=Math.max(-Y,Math.min(Y,y)),k=Math.round((v+RI)/h),b=k>0&&k<n?fras(Math.min(1,Math.abs(v+RI-k*h)/w)):0;return[x,v,H-g*Math.max(a,b)]})}))}
 // Löparbana: ett varv per gång du sprungit rundan, runt en slät innerplan
-function bana(n){const a=.27,d0=.35,d1=RI,N=240,r=(d,v)=>{const s=Math.abs(Math.sin(v)),c=Math.abs(Math.cos(v));return s*a<=d*c||s<1e-6?a*c+Math.sqrt(Math.max(0,d*d-a*a*s*s)):d/s},ring=(d,z)=>Array.from({length:N+1},(_,i)=>{const v=i/N*2*PI,q=Math.min(RI,r(d,v)),x=q*Math.cos(v),y=q*Math.sin(v);return[x,y,typeof z==='number'?z:ton(z(),x,y,.2)]}),b=(d1-d0)/n,K=[];for(let i=0;i<n;i++)for(const u of tat(12).slice(i?1:0)){const z=djup(valv(u),b);K.push(ring(d0+b*(i+u),()=>z))}return[yta(K),yta([ring(d0,B-.03),ring(d0,H-.008),ring(d0-.002,H-.002),ring(d0-.007,H)]),yta([ring(d0-.007,H),ring(d0-.007,H).map(()=>[0,0,H])])]}
+function bana(n){const a=.27,d0=.35,d1=MA-a,N=240,r=(d,v)=>{const s=Math.abs(Math.sin(v)),c=Math.abs(Math.cos(v));return s*a<=d*c||s<1e-6?a*c+Math.sqrt(Math.max(0,d*d-a*a*s*s)):d/s},ring=(d,z)=>Array.from({length:N+1},(_,i)=>{const v=i/N*2*PI,q=d===0?0:d>1?.962:r(d,v);return[q*Math.cos(v),q*Math.sin(v),z]}),b=(d1-d0)/n,w=b*.41,g=djupt(w),K=[ring(0,H)];for(let i=0;i<n;i++)for(const u of US)K.push(ring(d0+b*(i+.5)+w*u,H-g*fras(Math.abs(u))));K.push(ring(2,H));return[yta(K)]}
 // Varje form räknar ut sig själv från talet. Svaret är ytor, textens plats och höjd.
 const FORM={
- varv(n){const e=[25,50,100,200,250,500,1000].find(e=>n/e<=26)||2000,m=Math.max(4,Math.round(n/e)),L=[],a=RI,d=(a-HUB+.004)/m,g=Math.min(TOPP-B,d*1.5);for(let i=0;i<m;i++){if(!i)L.push([0,0,a,TOPP]);L.push([0,0,a-d*(i+.5),TOPP-g],[0,0,a-d*(i+1),TOPP])}return{y:[...amne(),ringar(L,240),...mitt()],t:[0,0,H]}},
+ varv(n){const e=[25,50,100,200,250,500,1000].find(e=>n/e<=26)||2000,m=Math.max(4,Math.round(n/e)),L=[],a=RI,d=(a-HUB+.004)/m,g=Math.min(D*.92,d*1.2);for(let i=0;i<m;i++){if(!i)L.push([0,0,a,TOPP]);L.push([0,0,a-d*(i+.5),TOPP-g],[0,0,a-d*(i+1),TOPP])}return{y:[...amne(),ringar(L,240),...mitt()],t:[0,0,H]}},
  korn(n){const r0=.585,r1=.915,s=Math.min(.045,.62*Math.sqrt((r1*r1-r0*r0)/n)),h=Math.min(TOPP-B,s*1.5),z=TOPP-h,y=[...amne(),ringar([[0,0,RI,z],[0,0,.5,z]]),...mitt()],p=[];for(let i=0;i<n;i++){const r=Math.sqrt(r0*r0+(r1*r1-r0*r0)*(i+.5)/n),a=i*2.399963,x=r*Math.sin(a),yy=r*Math.cos(a);p.push(...ringar([[x,yy,s,z],[x,yy,s*.92,z+h*.42],[x,yy,s*.62,z+h*.82],[x,yy,0,z+h]],12))}y.push(p);return{y,t:[0,0,H]}},
  // Ett blad per kilometer, alla lika
  trappa(n){n=Math.max(3,Math.round(n));const d=360/n,P=[];for(let i=0;i<n;i++)for(let k=0;k<=12;k++){const v=k/12;P.push([(i+v)*d,B+(TOPP-B)*Math.sin(v*PI/2)])}return{y:[...amne(),blad(P),...mitt()],t:[0,0,H]}},
  // En pelare per kilometer
- timme(km){return{y:[...amne(),raffla(km,()=>0),...slat(-1)],t:[0,-.42,H]}},
- rader(n){return{y:[...amne(),raffla(n,Y=>-Y,([x,y,z])=>[y,-x,z]),...mitt()],t:[0,0,H]}},
- veckor(n){return{y:[...amne(),raffla(n,Y=>-Y),...mitt()],t:[0,0,H]}},
+ timme(km){return{y:[...amne(),...spar(jamna(km),radie(km),{}),...slat(-1)],t:[0,-.42,H]}},
+ rader(n){return{y:[...amne(),...spar(jamna(n),radie(n),{nav:true,vrid:([x,y,z])=>[y,-x,z]})],t:[0,0,H]}},
+ veckor(n){return{y:[...amne(),...spar(jamna(n),radie(n),{nav:true})],t:[0,0,H]}},
  hojd(n){return himmel(n,1,0)},
- bort(n){return{y:[...amne(),glob(n),...mitt()],t:[0,0,H]}},
+ bort(n){return{y:[...amne(),...glob(n),...mitt()],t:[0,0,H]}},
  gator(n){return{y:[...amne(),kvarter(n),...mitt()],t:[0,0,H]}},
  varje(n){return{y:[...amne(),...bana(n)],t:[0,0,H]}},
- vecka(U){const n=Math.max(2,Math.round(U.reduce((a,b)=>a+b,0)/7)),lucka=9,b=360/7,P=[[-b/2,TOPP]];for(let i=0;i<7;i++){const a=(i-.5)*b+lucka/2,e=a+b-lucka,w=(e-a)/n;P.push([a,TOPP]);for(let k=0;k<n;k++)for(const u of tat(12))P.push([a+w*(k+u),kupa(u)]);P.push([e,TOPP])}P.push([360-b/2,TOPP]);return{y:[...amne(),blad(P),...mitt()],t:[0,0,H]}},
+ vecka(U){const n=Math.max(2,Math.min(14,Math.round(U.reduce((a,b)=>a+b,0)/7))),b=360/7,p=(b-6)/n,al=rad(p*.455),K=[],rad__=(v,q)=>{const z=r=>H-djupt(al*r)*fras(q);K.push([[v,0,H],[v,HUB,H],...[0,.25,.5,.75,1].map(t=>[v,HUB+(MA-HUB)*t,z(HUB+(MA-HUB)*t)]),[v,MA,H],[v,.962,H]])};
+  for(let i=0;i<7;i++){const v0=(i-.5)*b+3;for(let j=0;j<=5;j++)rad__(rad(v0-6+6*j/5+p*.045),1);for(let k=0;k<n;k++){const c=rad(v0+p*(k+.5));for(const u of tvarsNog(al*MA))rad__(c+al*u,Math.abs(u))}}
+  K.push(K[0].map(([v,r,q])=>[v+2*PI,r,q]));return{y:[...amne(),yta(K.map(L=>L.map(([v,r,q])=>[r*Math.sin(v),r*Math.cos(v),q])))],t:[0,0,H]}},
  gryning(n){return himmel(n,1)},
  natt(n){return himmel(n,-1)},
  // Kallt räknas nedåt från nollan i mitten, varmt uppåt. Exakta spegelbilder.
@@ -60,15 +69,16 @@ const FORM={
  varmt(n){return halva(n>24?Math.round(n/2):n,1)},
  vagor(mm,d){const n=Math.max(2,Math.round(mm)),y=[...amne()],W=Array.from({length:n-1},(_,k)=>Math.pow(1.42,k)),S_=W.reduce((a,b)=>a+b,0),l=.875-HUB,L=[];let r=HUB;const G=[];for(let k=0;k<n;k++){G.push([r,.013+.007*k/(n-1)]);r+=(W[k]||0)/S_*l}
   const z=x=>B+(TOPP-B)*Math.min(1,G.reduce((s,[c,b])=>s+Math.exp(-Math.pow((x-c)/b,2)*.9),0)),m=520;for(let i=0;i<=m;i++){const x=RI+(HUB-.07-RI)*i/m;L.push([0,0,x,z(x)])}L.push([0,0,0,B]);return{y:[...amne(),ringar(L,240)],t:[0,0,B]}},
- vind(n){const a=HUB-.006,Rb=RI,q=Rb-a*a/Rb,N=150,sida=t=>{const K=[],Fl=[];for(let i=0;i<n;i++)for(const u of tat(16).slice(i?1:0))Fl.push([Math.max(.0006,(i+u)/n),kupa(u)]);for(let g=70;g<90;g++){const f=Math.sin(rad(g));Fl.push([f,kupa(f*n%1)])}Fl.sort((x,y)=>x[0]-y[0]);for(const[f0,z]of Fl){const f=Math.min(.99995,f0),psi=q*f,u=Math.asin(f),k=[];for(let j=0;j<=N;j++){const e=j/N,g=e<.5?.5*Math.pow(2*e,2.4):1-.5*Math.pow(2-2*e,2.4),v=u+(PI-2*u)*g,w=psi/Math.sin(v),r=Math.min(Rb,(w+Math.sqrt(w*w+4*a*a))/2);k.push([r*Math.cos(v),t*r*Math.sin(v),ton(z,r,0)])}K.push(k)}return yta(K)};return{y:[...amne(),sida(1),sida(-1),...mitt()],t:[0,0,H]}},
+ vind(n){const a=HUB,Rb=RI,q=Rb-a*a/Rb,N=150,sida=t=>{const K=[],Fl=[[.0005,1]];for(let i=0;i<n;i++)for(const u of US)Fl.push([(i+.5+.41*u)/n,Math.abs(u)]);Fl.push([.99995,1]);const Z=[];for(let i=0;i<Fl.length;i++){Z.push(Fl[i]);const b=Fl[i+1];if(b&&b[1]===1&&Fl[i][1]===1)Z.push([(b[0]+Fl[i][0])/2,1])}
+  for(const[f,s]of Z){const psi=q*f,u=Math.asin(f),k=[];for(let j=0;j<=N;j++){const e=j/N,g=e<.5?.5*Math.pow(2*e,2.4):1-.5*Math.pow(2-2*e,2.4),v=u+(PI-2*u)*g,w=psi/Math.sin(v),r=Math.min(Rb,(w+Math.sqrt(w*w+4*a*a))/2);k.push([r*Math.cos(v),t*r*Math.sin(v),H-djupt(.41*q/n*Math.min(1,.45+(r-HUB)*2))*fras(s)])}K.push(k)}return yta(K)};return{y:[...amne(),sida(1),sida(-1),...mitt()],t:[0,0,H]}},
  // Land är slätt där det är sprunget och räfflat där det är kvar. Vattnet runt om ligger på botten.
  stad(P,d){const Q=skar(P,.9757),c=snitt(Q,d.andel),y=[...amne()],n=26,h=2*RI/n,V=[];
   for(let i=0;i<n;i++)for(let j=0;j<=10;j++){const v=j/10*PI,yy=-RI+h*(i+.5)-h*.5*Math.cos(v),X=Math.sqrt(Math.max(0,RI*RI-yy*yy));V.push(Array.from({length:25},(_,k)=>{const x=-X*Math.cos(k/24*PI),f=Math.sin(Math.min(1,(RI-Math.hypot(x,yy))/.05)*PI/2);return[x,yy,B+.026*(1-(1-Math.sin(v))*f)]}))}const hav=geometri([yta(V)]),zl=B+.032;
   const x=(c<=-1?[Q]:halvplan(Q,c,1)).map(q=>skiva(q,B-.02,H,.012));if(c>-1){for(const q of halvplan(Q,c,-1))x.push(skiva(q,B-.02,zl,.003));y.push(...rafflor(Q,c-.010,zl-.006,TOPP))}
   return{y,hav,x,t:[0,c<=-1?0:d.andel>=.5?Math.max(0,c+.30):Math.min(0,c-.30),H]}}};
-const halva=(n,t)=>({y:[...amne(),halvrand(n,t),...slat(-t)],t:[0,-t*.42,H]});
+const halva=(n,t)=>({y:[...amne(),...halvspar(n,t),...slat(-t)],t:[0,-t*.42,H]});
 // n räfflor tvärs över ena halvan, räknade från mitten
-function halvrand(n,t){const T_=tat(Math.max(12,Math.round(160/n))),h=RI/n,K=[];for(let i=0;i<n;i++)for(const u of T_){const y=h*(i+u),X=Math.sqrt(Math.max(0,RI*RI-y*y)),z=kupa(u);K.push(Array.from({length:41},(_,k)=>{const x=-X*Math.cos(k/40*PI);return[x,t*y,ton(z,x,y)]}))}return yta(K)}
+function halvspar(n,t){const p=MA/n;return spar(Array.from({length:n},(_,i)=>p*(i+.5)),radie(n,p),{lo:0,oppen:true,vrid:([x,y,z])=>[y,t*x,z]})}
 const yta_=Q=>{let a=0;for(let i=0;i<Q.length;i++){const[x,y]=Q[i],[u,v]=Q[(i+1)%Q.length];a+=x*v-u*y}return Math.abs(a)/2};
 // Klipper en form mot medaljens runda innerkant
 const klipp=(Q,R=RI,n=96)=>{for(let k=0;k<n&&Q.length;k++){const a=(k+.5)/n*2*PI,c=Math.cos(a),s=Math.sin(a),d=R*Math.cos(PI/n),in_=p=>p[0]*c+p[1]*s-d,U=[];for(let i=0;i<Q.length;i++){const p=Q[i],q=Q[(i+1)%Q.length],u=in_(p),v=in_(q);if(u<=0)U.push(p);if(u<0&&v>0||u>0&&v<0){const t=u/(u-v);U.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])}}Q=U}return Q};
@@ -83,7 +93,7 @@ const snitt=(Q,p)=>{if(p>=.995)return-2;const A=yta_(Q)*p;let a=-1,b=1;for(let i
 function skiva(Q,z0,z1,b){const h=new T.Shape();Q.forEach(([x,y],i)=>i?h.lineTo(x,y):h.moveTo(x,y));const e=new T.ExtrudeGeometry(h,{depth:z1-z0-b,bevelSize:b*.8,bevelOffset:-b*.8,bevelThickness:b,bevelSegments:3});e.translate(0,0,z0);const c=toCreasedNormals(e,.75),p=c.attributes.position.array,n=c.attributes.normal.array;for(let i=0;i<p.length;i+=9)if(Math.abs(p[i+2]-p[i+5])+Math.abs(p[i+2]-p[i+8])<1e-6)for(let k=0;k<9;k+=3){n[i+k]=n[i+k+1]=0;n[i+k+2]=p[i+2]>(z0+z1)/2?1:-1}return c}
 // Lodräta räfflor med exakt samma delning, avslutade precis vid kustlinjen
 function rafflor(Q,topp,z0,z1){const N=52,q=10,h=2*RI/N,ut=[];let K=[],forr=-1;const klar=()=>{for(const k of K)if(k.length>1)ut.push(yta(k));K=[]};for(let i=0;i<=N*q;i++){const x=-RI+h*i/q+(i%q?0:1e-6),Y=[];for(let j=0;j<Q.length;j++){const a=Q[j],b=Q[(j+1)%Q.length];if(a[0]<=x!==b[0]<=x)Y.push(a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]))}Y.sort((a,b)=>a-b);const S=[];for(let j=0;j+1<Y.length;j+=2){const lo=Y[j]+.006,hi=Math.min(topp,Y[j+1]-.006);if(hi-lo>.012)S.push([lo,hi])}
-  if(S.length!==forr){klar();K=S.map(()=>[]);forr=S.length}const u=(i%q)/q,z=z0+(z1-z0)*Math.pow(Math.sin(u*PI),.55),e=.010;S.forEach(([lo,hi],j)=>{const m=K[j],f=m.at(-1);if(f&&(Math.abs(f[0][1]-lo)>.2||Math.abs(f.at(-1)[1]-hi)>.2)){ut.push(...(m.length>1?[yta(m)]:[]));K[j]=[]}const a=lo+e,b=Math.max(a,hi-e);K[j].push([[x,lo,z0-.05],[x,lo,Math.max(z0-.04,z-e)],...Array.from({length:17},(_,k)=>{const y=a+(b-a)*(1-Math.cos(k/16*PI))/2;return[x,y,ton(z,x,y,.12)]}),[x,hi,Math.max(z0-.04,z-e)],[x,hi,z0-.05]])})}klar();return ut}
+  if(S.length!==forr){klar();K=S.map(()=>[]);forr=S.length}const u=(i%q)/q,z=z0+(z1-z0)*Math.pow(Math.sin(u*PI),.55),e=.010;S.forEach(([lo,hi],j)=>{const m=K[j],f=m.at(-1);if(f&&(Math.abs(f[0][1]-lo)>.2||Math.abs(f.at(-1)[1]-hi)>.2)){ut.push(...(m.length>1?[yta(m)]:[]));K[j]=[]}const a=lo+e,b=Math.max(a,hi-e);K[j].push([[x,lo,z0-.05],[x,lo,Math.max(z0-.04,z-e)],...Array.from({length:17},(_,k)=>{const y=a+(b-a)*(1-Math.cos(k/16*PI))/2;return[x,y,z]}),[x,hi,Math.max(z0-.04,z-e)],[x,hi,z0-.05]])})}klar();return ut}
 function geometri(ytor){const G=[];for(const p of ytor){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));G.push(toCreasedNormals(g,.42))}return G}
 const bak=()=>{const p=ringar([[0,0,1,.03],[0,0,1,C],[0,0,1-C,0],[0,0,.955,0],[0,0,.945,.007],[0,0,0,.007]]);for(let i=0;i<p.length;i+=9)for(let k=0;k<3;k++){const t=p[i+3+k];p[i+3+k]=p[i+6+k];p[i+6+k]=t}return p};
 
@@ -110,21 +120,21 @@ function yttext(c,farg,z,sort){const W=1024,D=c.getContext('2d').getImageData(0,
  const vit=farg===VIT,o=new T.Mesh(new T.PlaneGeometry(w/512,h/512),new T.MeshPhysicalMaterial({map:t1,normalMap:t2,transparent:true,depthWrite:false,metalness:vit?.3:.85,roughness:.72,polygonOffset:true,polygonOffsetFactor:-2}));o.position.set((a+w/2)/512-1,1-(b+h/2)/512,z);o.receiveShadow=true;return o}
 // Baksidan: en bild i mitten och två rader längs kanten, i samma storlek som framsidans enhet
 function bakrad([a,b]){const ut=[],sp=.0022,skriv=(x,ner)=>{let N=rad_(x||'','l');const R=ner?.868:.794,rm=ner?.832:.830;let s=LS;const max=2.5*rm;if(bredd(N,s,sp)>max)s*=max/bredd(N,s,sp);let v=-bredd(N,s,sp)/2;for(const[k,w]of N){const m=(v+w*s/2)/rm,A=ner?PI-m:m,ro=ner?-m:m,h=w*s/2;ut.push([k,R*Math.sin(A)-h*Math.cos(ro),R*Math.cos(A)+h*Math.sin(ro),s,ro]);v+=w*s+sp}};skriv(a,false);skriv(b,true);return ut}
+function baktext(k){const R=k.filter(Boolean).map(t=>rad_(t,'l')),s=Math.min(.165,...R.map(N=>1.45/bredd(N,1))),h=s*1.32,ut=[];R.forEach((N,i)=>{const[a,b]=kanter(N);let x=-(a+b)/2*s;for(const[g,w]of N){ut.push([g,x,((R.length-1)/2-i)*h-s*CAP/2,s,0]);x+=w*s}});return ut}
 // Passar in punkter i en cirkel med radien RR
 const passa=(P,RR)=>{let a=9e9,b=9e9,c=-9e9,d=-9e9;for(const[x,y]of P){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}const mx=(a+c)/2,my=(b+d)/2;let h=1e-9;for(const[x,y]of P)h=Math.max(h,Math.hypot(x-mx,y-my));return([x,y])=>[(x-mx)*RR/h,(y-my)*RR/h]};
 function bakbild(b){const c=duk(),g=c.getContext('2d'),X=x=>(1+x)*512,Y=y=>(1-y)*512;g.fillStyle=g.strokeStyle='#fff';g.lineJoin=g.lineCap='round';const dra=P=>{g.beginPath();P.forEach(([x,y],i)=>i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y)))};
  if(b.rutt){const f=passa(b.rutt.flat(),.56);g.lineWidth=14;for(const L of b.rutt){dra(L.map(f));g.stroke()}}
  else if(b.alla){const f=passa(b.alla.flat(),.60);g.lineWidth=b.alla.length>150?2.2:b.alla.length>40?3:5;g.globalAlpha=b.alla.length>150?.62:b.alla.length>40?.8:1;for(const L of b.alla){dra(L.map(f));g.stroke()}g.globalAlpha=1}
  else if(b.form){const Q=punkter(b.form);dra(Q.map(passa(Q,.60)));g.closePath();g.fill()}
- else if(b.stap){const n=b.stap.length,a=Math.max(...b.stap)||1,w=Math.min(.115,.92/n*.62),sg=n>1?Math.min(.175,(.92-w)/(n-1)):0;g.lineWidth=w*512;b.stap.forEach((x,i)=>{const h=Math.max(w,.62*x/a),x0=(i-(n-1)/2)*sg;dra([[x0,-.31+w/2],[x0,-.31+Math.max(h-w/2,w/2+.0005)]]);g.stroke()})}
- else if(b.prick){const n=b.prick,rader=n>10?Math.ceil(n/7):1,per=rader>1?7:n,sg=Math.min(.15,1.02/per);for(let i=0;i<n;i++){const r=Math.floor(i/per),k=i%per,m=rader>1?7:n;g.beginPath();g.arc(X((k-(m-1)/2)*sg),Y(((rader-1)/2-r)*sg),sg*.34*512,0,7);g.fill()}}
+
  return c}
 const cache=new Map;
 const nyckel=d=>[d.f,typeof d.a==='number'||!d.id?JSON.stringify(d.a):d.id,d.andel||0].join('|');
 function delar(d){const k=nyckel(d);let F=cache.get(k);if(!F){const f=FORM[d.f](d.a,d);F={G:[...geometri(f.y),...(f.x||[])],hav:f.hav,t:f.t};if(cache.size>30){const[a,b]=cache.entries().next().value;[...b.G,...(b.hav||[])].forEach(g=>g.dispose());cache.delete(a)}cache.set(k,F)}return F}
 let bakG=null;
-// En baksida är {k:[överst, nederst], rutt|alla|form|stap|prick}.
-function baksida(d,b){const c=TON[d.c],B=new T.Group(),tx=mask(bakrad(b.k)),g=tx.getContext('2d');g.drawImage(bakbild(b),0,0);if(c===SVART)B.add(yttext(tx,c,0,'blast'));else{const q=duk(),e=q.getContext('2d',{willReadFrequently:true});e.fillStyle='#fff';e.beginPath();e.arc(512,512,.944*512,0,7);e.fill();e.globalCompositeOperation='destination-out';e.drawImage(tx,0,0);B.add(yttext(q,c,0,'matt'))}B.position.z=.0035-.095;B.rotation.y=PI;return B}
+// En baksida är {k:[överst, nederst], rutt|alla|form}. Finns ingen karta står bara texten där, i mitten.
+function baksida(d,b){const c=TON[d.c],B=new T.Group(),karta=b.rutt||b.alla||b.form,tx=mask(karta?bakrad(b.k):baktext(b.k)),g=tx.getContext('2d');if(karta)g.drawImage(bakbild(b),0,0);if(c===SVART)B.add(yttext(tx,c,0,'blast'));else{const q=duk(),e=q.getContext('2d',{willReadFrequently:true});e.fillStyle='#fff';e.beginPath();e.arc(512,512,.944*512,0,7);e.fill();e.globalCompositeOperation='destination-out';e.drawImage(tx,0,0);B.add(yttext(q,c,0,'matt'))}B.position.z=.0035-.095;B.rotation.y=PI;return B}
 function bygg(d){const F=delar(d),c=TON[d.c],mat=material(c),O=new T.Group(),X=new T.Group(),m=(g,q)=>{const o=new T.Mesh(g,q);o.castShadow=q===mat;o.receiveShadow=true;return o};
  for(const g of F.G)X.add(m(g,mat));if(F.hav){const hm=new T.MeshPhysicalMaterial({color:new T.Color(c).multiplyScalar(.30),metalness:1,roughness:.5});for(const g of F.hav)X.add(m(g,hm))}
  X.add(yttext(mask(satt(d,F.t)),c,F.t[2]+.005,'blast'));X.scale.z=.62;bakG=bakG||geometri([bak()])[0];O.add(X,m(bakG,mat));

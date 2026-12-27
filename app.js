@@ -1,5 +1,5 @@
 {
-const V='148',$=i=>document.getElementById(i),B=document.body.classList;
+const V='149',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -531,7 +531,7 @@ let MED=null;const medalj=n=>{MED=MED||MED_();const D=STRK.find(x=>x[0]===n);ret
 // Medaljerna: ett rekord blir en medalj i metall som går att snurra. De ritas i telefonen och sparas som bilder.
 let MEDM=null,MEDFEL=false,DELR=null,medKo=Promise.resolve();const MEDB=new Map(),medmod=()=>MEDM||(MEDM=import('./medalj.js?v='+V).catch(e=>{MEDM=null;throw e}));
 const hacka=t=>{let a=5381,b=52711;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=a*33^c;b=b*31^c}return(a>>>0).toString(36)+(b>>>0).toString(36)};
-async function medBild(d){const{f,a,id,andel,v,u,c}=d,k=hacka(JSON.stringify([5,f,id||a,andel,v,u,c]));if(MEDB.has(k))return MEDB.get(k);const C=self.caches?await caches.open('medaljer').catch(()=>null):null,p=new URL('medalj/'+k,location.href.split('?')[0]).href,h=C&&await C.match(p);let b=h&&await h.blob();if(!b){const m=await medmod();b=await m.bild(d);if(C){C.put(p,new Response(b)).catch(()=>{});C.keys().then(K=>{if(K.length>160)K.slice(0,60).forEach(q=>C.delete(q))}).catch(()=>{})}await new Promise(r=>setTimeout(r,40))}const w=URL.createObjectURL(b);if(MEDB.size>90){const[x,y]=MEDB.entries().next().value;URL.revokeObjectURL(y);MEDB.delete(x)}MEDB.set(k,w);return w}
+async function medBild(d){const{f,a,id,andel,v,u,c}=d,k=hacka(JSON.stringify([6,f,id||a,andel,v,u,c]));if(MEDB.has(k))return MEDB.get(k);const C=self.caches?await caches.open('medaljer').catch(()=>null):null,p=new URL('medalj/'+k,location.href.split('?')[0]).href,h=C&&await C.match(p);let b=h&&await h.blob();if(!b){const m=await medmod();b=await m.bild(d);if(C){C.put(p,new Response(b)).catch(()=>{});C.keys().then(K=>{if(K.length>160)K.slice(0,60).forEach(q=>C.delete(q))}).catch(()=>{})}await new Promise(r=>setTimeout(r,40))}const w=URL.createObjectURL(b);if(MEDB.size>90){const[x,y]=MEDB.entries().next().value;URL.revokeObjectURL(y);MEDB.delete(x)}MEDB.set(k,w);return w}
 const tunna=(L,n)=>L.length<=n?L:Array.from({length:n},(_,i)=>L[Math.round(i*(L.length-1)/(n-1))]),platt=(L,n=400)=>{const k=Math.cos((L[0]||[0,0])[1]*Math.PI/180);return tunna(L,n).map(p=>[p[0]*k,p[1]])},manad=t=>new Date(t).toLocaleDateString('sv-SE',{month:'short',year:'numeric'}).replace('.','');
 // Måtten bakom varje rekord, där högre är bättre
 const nattkl=s=>{const d=new Date(borjan(s));return(d.getHours()*60+d.getMinutes()+1200)%1440},MATT={'Längst':s=>s.km,Tidigast:s=>-nattkl(s),Senast:nattkl,Kallast:s=>s.v?-s.v[0]:null,Varmast:s=>s.v?s.v[0]:null,'Blötast':s=>s.v?s.v[1]*s.s/3600:null,'Blåsigast':s=>s.v?s.v[3]:null};for(const[n,D]of STRK)MATT[n]=s=>{const x=pb(s,D);return x?-x:null};
@@ -539,12 +539,12 @@ const nattkl=s=>{const d=new Date(borjan(s));return(d.getHours()*60+d.getMinutes
 function rundhog(L){const K=L.filter(s=>s.l&&s.l.length>1),G=new Map();for(const s of K){const k=Math.round(s.l[0][0]/.12)+'_'+Math.round(s.l[0][1]/.06);G.set(k,(G.get(k)||[]).concat(s))}const M=[...G.values()].sort((a,b)=>b.length-a.length)[0];if(!M)return[];const c=M[M.length>>1].l[0],k=Math.cos(c[1]*Math.PI/180);return K.filter(s=>dist(s.l[0],c)<9).slice(0,600).map(s=>tunna(s.l,70).map(p=>[p[0]*k,p[1]]))}
 function medaljFor([n,s,v,u,x],L,langt){const e=el('');e.innerHTML=v;const tal=e.firstChild?e.firstChild.textContent.trim():'',num_=parseFloat(tal.replace(/\s/g,'').replace('−','-').replace(',','.'))||0,mell=(a,b,c)=>Math.max(b,Math.min(c,a)),d={namn:n+' '+e.textContent,v:tal,u:'',c:'guld'},tid=L.reduce((m,q)=>[Math.min(m[0],q.at),Math.max(m[1],q.at)],[9e15,0]),span=[manad(tid[0]),manad(tid[1])],D=STRK.find(q=>q[0]===n);let b;
  if(n==='Totalt'){Object.assign(d,{f:'varv',a:x<1500?Math.max(1,Math.round(x/25)*25):Math.round(x/100)*100,u:'km',c:'svart'});b=()=>({k:span,alla:rundhog(L)})}
- else if(!s&&typeof x==='number'&&u===null){Object.assign(d,{f:'korn',a:Math.min(900,x),u:n,c:'svart'});b=()=>{const A=tman(tid[0]),N=tman(tid[1])-A+1,w=Math.max(1,Math.ceil(N/16)),S_=new Array(Math.ceil(N/w)).fill(0);for(const q of L)S_[Math.floor((tman(q.at)-A)/w)]++;return{k:span,stap:S_}}}
+ else if(!s&&typeof x==='number'&&u===null){Object.assign(d,{f:'korn',a:Math.min(900,x),u:n,c:'svart'});b=()=>({k:span})}
  else if(D)Object.assign(d,{f:'timme',a:Math.round(D[1]-.1),u:Math.round(D[1]-.1)+' km'});
  else if(n==='Snabbast')Object.assign(d,{f:'timme',a:mell(Math.round(s.km),3,42),u:s.t==='cykel'?'km/h':'per km'});
  else if(n==='Längst')Object.assign(d,{f:'trappa',a:mell(Math.round(s.km),3,60),u:s.t==='cykel'?'km/tur':s.t?'km/pass':'km/runda'});
  else if(n==='Dagar i rad')Object.assign(d,{f:'rader',a:mell(x,2,16),u:'Dagar'});
- else if(n==='Veckor i rad'){Object.assign(d,{f:'veckor',a:mell(num_,2,24),u:'Veckor'});b=()=>({k:u,stap:x})}
+ else if(n==='Veckor i rad'){Object.assign(d,{f:'veckor',a:mell(num_,2,24),u:'Veckor'});b=()=>({k:u})}
  else if(n==='Höjdmeter')Object.assign(d,{f:'hojd',a:mell(Math.round(num_/50),3,9),u:'m upp'});
  else if(n==='Hemifrån')Object.assign(d,{f:'bort',a:mell(Math.round(4+2*Math.log2(Math.max(1,num_/5))),6,18),u:'km bort',c:'vit'});
  else if(n==='Nya gator')Object.assign(d,{f:'gator',a:mell(Math.round(num_/2),4,8),u:'km nytt',c:'orange'});
@@ -556,7 +556,7 @@ function medaljFor([n,s,v,u,x],L,langt){const e=el('');e.innerHTML=v;const tal=e
  else if(n==='Varmast')Object.assign(d,{f:'varmt',a:mell(Math.abs(num_),4,48),c:'orange'});
  else if(n==='Blötast')Object.assign(d,{f:'vagor',a:mell(num_,2,9),u:'mm',c:'gra'});
  else if(n==='Blåsigast')Object.assign(d,{f:'vind',a:mell(num_,4,18),u:'m/s',c:'gra'});else return null;
- if(typeof u==='string'){const m=/^(.*?)(?:\s(\d{4}))?$/.exec(u);b=n==='Dagar i rad'?()=>({k:[m[1],m[2]||''+(FI.ar||'')],prick:x}):()=>({k:[m[1],m[2]||''+(FI.ar||'')],stap:x})}
+ if(typeof u==='string'){const m=/^(.*?)(?:\s(\d{4}))?$/.exec(u);b=()=>({k:[m[1],m[2]||''+(FI.ar||'')]})}
  if(s)b=()=>medRutt(s,langt);const sidor=b;
  return[d,sidor,s?{text:'Visa på kartan',gor:()=>{listaBort(true);hvalj(hrunda(s))}}:null]}
 const medRutt=(s,langt)=>({k:[hnamn(s)||(s.t?TYPL[s.t][0]:'Runda'),langt(s.at)],rutt:(s.p&&s.p.length?packaUpp(s.p):[s.l||[]]).filter(q=>q.length>1).map(q=>platt(q))});
@@ -568,8 +568,8 @@ function medKnapp(d,bak,knapp){const b=document.createElement('button'),i=new Im
   e.stopPropagation();const q=e.clientX-x1;if(m)m.dra(q,0,(e.timeStamp-t1)/1000,k());else{vant+=q;if(!lage.bak)luta()}x1=e.clientX;t1=e.timeStamp});
  const upp=e=>{if(e.pointerId!==id)return;id=-1;if(las){svept=Date.now();e.stopPropagation();if(m)m.slapp();m=null;las=false}};b.addEventListener('pointerup',upp);b.addEventListener('pointercancel',upp);return b}
 const medKn=(R,L,langt)=>{const X=new Map();for(const r of R){const m=medaljFor(r,L,langt);if(m)X.set(r[0],medKnapp(...m))}return X};
-// I historiken: totalen, antalet och de två senaste rekorden
-function medaljer(H,R,L,langt){const h=el('mh hr','Rekord'),g=el('medg'),nya=R.slice(2).filter(r=>r[1]).sort((a,b)=>b[1].at-a[1].at).slice(0,2),A=[...medKn(R.slice(0,2).concat(nya),L,langt).values()];if(R.length>2){const m=document.createElement('button');m.className='mer';m.textContent='Visa fler';m.onclick=()=>listaVisa(false,true);h.append(m)}g.append(...A);H.append(h,g);medRita(A)}
+// I historiken: totalen, antalet och de sex senaste rekorden
+function medaljer(H,R,L,langt){const h=el('mh hr','Rekord'),g=el('medg'),nya=R.slice(2).filter(r=>r[1]).sort((a,b)=>b[1].at-a[1].at).slice(0,6),A=[...medKn(R.slice(0,2).concat(nya),L,langt).values()];if(R.length>2){const m=document.createElement('button');m.className='mer';m.textContent='Visa fler';m.onclick=()=>listaVisa(false,true);h.append(m)}g.append(...A);H.append(h,g);medRita(A)}
 // Sidan med alla rekord. Det som tar tid att räkna fram läggs till när det är klart.
 const alltR=L=>{const R=L.length>2?rekord(L):[],k=summa(L),T=TYPL[FI.typ][1];R.unshift(['Totalt',null,(k<100?komma(k):heltal(k))+'<small> km</small>',null,k],[T[0].toUpperCase()+T.slice(1),null,heltal(L.length),null,L.length]);return R};
 let medSn=0;function medSida(){const n=++medSn,K=$('lisk'),L=filtrera(),langt=t=>new Date(t).toLocaleDateString('sv-SE',{day:'numeric',month:'short',year:'numeric'}).replace('.','');$('list_').textContent='Rekord';$('lisx').hidden=true;$('lisl').onscroll=null;K.textContent='';if(!L.length)return;const R=alltR(L);if(MEDFEL){rekordKort(K,R,langt);return}
