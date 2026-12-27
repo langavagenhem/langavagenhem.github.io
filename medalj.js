@@ -9,51 +9,55 @@ function yta(K){const p=[];for(let i=0;i<K.length-1;i++){const a=K[i],b=K[i+1];f
  let n=0;for(let i=0;i<p.length;i+=9)n+=(p[i+3]-p[i])*(p[i+7]-p[i+1])-(p[i+4]-p[i+1])*(p[i+6]-p[i]);
  if(n<0)for(let i=0;i<p.length;i+=9)for(let k=0;k<3;k++){const t=p[i+3+k];p[i+3+k]=p[i+6+k];p[i+6+k]=t}return p}
 // Vinkelprofil: [grader, höjd]. Lodräta snitt är två punkter på samma vinkel.
-function vinkel(P,r0=0,R=1,bas=.02){const Q=[];P.forEach((p,i)=>{if(i){const q=P[i-1],n=Math.max(1,Math.ceil(Math.abs(p[0]-q[0])/2.2));for(let k=1;k<n;k++)Q.push([q[0]+(p[0]-q[0])*k/n,q[1]+(p[1]-q[1])*k/n])}Q.push(p)});
- return yta(Q.map(([g,z])=>{const s=Math.sin(rad(g)),c=Math.cos(rad(g)),v=(r,h)=>[r*s,r*c,h];return[v(r0,bas),v(r0,z),v(r0+(R-r0)*.5,z),v(R-C,z),v(R,z-C),v(R,bas)]}))}
+function vinkel(P,r0,R){const Q=[];P.forEach((p,i)=>{if(i){const q=P[i-1],n=Math.max(1,Math.ceil(Math.abs(p[0]-q[0])/1.6));for(let k=1;k<n;k++)Q.push([q[0]+(p[0]-q[0])*k/n,q[1]+(p[1]-q[1])*k/n])}Q.push(p)});
+ return yta(Q.map(([g,z])=>{const s=Math.sin(rad(g)),c=Math.cos(rad(g));return[0,.25,.5,.75,1].map(t=>{const r=r0+(R-r0)*t;return[r*s,r*c,z]})}))}
 // Ringar: [cx, cy, radie, höjd]
 const ringar=(L,n=200)=>yta(L.map(([x,y,r,z])=>Array.from({length:n+1},(_,i)=>[x+r*Math.sin(i/n*2*PI),y+r*Math.cos(i/n*2*PI),z])));
-// Remsor tvärs över: höjdprofil längs y, med valfri böj
-function remsor(P,boj=()=>0){const Q=[];P.forEach((p,i)=>{if(i){const q=P[i-1],ste=Math.max(Math.abs(p[0]),Math.abs(q[0]))>.72?.005:.022,n=Math.max(1,Math.ceil(Math.abs(p[0]-q[0])/ste));for(let k=1;k<n;k++)Q.push([q[0]+(p[0]-q[0])*k/n,q[1]+(p[1]-q[1])*k/n])}Q.push(p)});
- const N=60,ut=[];for(const[y0,z]of Q){let a=null,b=null;for(let i=0;i<=600;i++){const x=-1+i/300,y=y0+boj(x);if(x*x+y*y<=1){if(a===null)a=x;b=x}}if(a===null)continue;
-  const inne=x=>{const y=y0+boj(x);return x*x+y*y<=1},fin=(i,u)=>{for(let k=0;k<14;k++){const m=(i+u)/2;inne(m)?i=m:u=m}return i};a=fin(a,a-1/300);b=fin(b,b+1/300);
-  const K=[[a,y0+boj(a),.02],[a,y0+boj(a),z-C]];for(let i=0;i<=N;i++){const x=a+C+(b-a-2*C)*i/N;K.push([x,y0+boj(x),z])}K.push([b,y0+boj(b),z-C],[b,y0+boj(b),.02]);ut.push(K)}return yta(ut)}
-const rund=(P,a,b,z,d,k0=7)=>{for(let k=0;k<=k0;k++){const v=k/k0;P.push([a+(b-a)*v,z-d*(1-Math.sin(v*PI/2))])}};
-const kant=(z=H)=>[[0,0,1,.02],[0,0,1,z-C],[0,0,1-C,z]];
-const nav=(r,z)=>[[0,0,r,.02],[0,0,r,z-C],[0,0,r-C,z],[0,0,0,z]];
-// Varje form räknar ut sig själv från talet. Svaret är ytor, textens plats och höjd.
+// Ett och samma ämne för alla medaljer: slät kant, samma höjd och samma djup. Mönstret ligger alltid mellan botten B och topp H.
+const D=.088,B=H-D,RK=.957,RI=RK+.002,TOPP=H-.006;
+const amne=()=>[ringar([[0,0,.988,H],[0,0,RK+.007,H]],240),ringar([[0,0,1,.02],[0,0,1,H-.018],[0,0,.9985,H-.0105],[0,0,.9945,H-.0045],[0,0,.988,H]],240),ringar([[0,0,RK+.007,H],[0,0,RK+.002,H-.002],[0,0,RK,H-.008],[0,0,RK,B-.03]],240)];
 // Mitten är lika stor på alla medaljer
-const HUB=.54,mitt=(z=H)=>ringar(nav(HUB,z));
-// Räfflor tvärs över hela medaljen, vridna v grader
-function tvars(n,v,prof){const K=[],h=2/n,q=Math.max(14,Math.round(170/n)),c=Math.cos(rad(v)),s=Math.sin(rad(v));for(let i=0;i<n;i++)for(let k=0;k<=q;k++){const x=-1+h*(i+k/q),Y=Math.sqrt(Math.max(0,1-x*x)),z=prof(k/q),e=Math.max(0,Y-C);K.push([[-Y,.02],[-Y,z-C],[-e,z],[0,z],[e,z],[Y,z-C],[Y,.02]].map(([y,z])=>[x*c+y*s,-x*s+y*c,z]))}return yta(K)}
-// Kallt räknas nedåt från nollan i mitten, varmt uppåt. Exakta spegelbilder.
-function halva(n,t){const P=[],p=PROF.kupa(n),h=1/n;for(let i=0;i<n;i++)for(let k=0;k<=14;k++)P.push([-1+h*(i+k/14),p(k/14)]);P.push([0,H],[1,H]);return{y:[remsor(t<0?P:P.map(([y,z])=>[-y,z]).reverse())],t:[0,-t*.42,H]}}
-// Dag och natt är varandras spegelbilder: låga steg som stiger eller sjunker mot talet
-function himmel(n,t){n=Math.max(2,n);const L=kant(),cy=-t*.24,dz=.085/n;for(let i=0;i<n;i++){const u=(i+.6)/(n-.4),q=.93+(HUB-.93)*u,y=cy*u,a=H+t*dz*i,b=H+t*dz*(i+1);if(t>0)L.push([0,y,q,a],[0,y,q,b-.007],[0,y,q-.007,b]);else L.push([0,y,q+.007,a],[0,y,q,a-.007],[0,y,q,b])}const z=H+t*.085;L.push([0,cy,0,z]);return{y:[ringar(L)],t:[0,cy,z]}}
-const PROF={kupa:n=>u=>H-.15+.135*Math.pow(Math.sin(u*PI),.6)};
+const HUB=.54,mitt=()=>[ringar([[0,0,HUB-.007,H],[0,0,0,H]],240),ringar([[0,0,HUB,B-.03],[0,0,HUB,H-.008],[0,0,HUB-.002,H-.002],[0,0,HUB-.007,H]],240)];
+// En välvd räffla, 0 till 1 tvärs över
+const kupa=u=>B+(TOPP-B)*Math.pow(Math.max(0,1-Math.pow(Math.abs(2*u-1),2.3)),.62);
+// Punkterna tätnar mot dalarna så att kurvan blir jämn
+const tat=q=>Array.from({length:q+1},(_,k)=>(1-Math.cos(k/q*PI))/2);
+// Räfflor längs y, från y0(x) till kanten
+const raffla=(n,fran,vrid=p=>p)=>{const T_=tat(Math.max(14,Math.round(200/n))),h=2*RI/n,K=[];for(let i=0;i<n;i++)for(const u of T_){const x=-RI+h*(i+u),Y=Math.sqrt(Math.max(0,RI*RI-x*x)),a=fran(Y),z=kupa(u);K.push([0,.25,.5,.75,1].map(t=>vrid([x,a+(Y-a)*t,z])))}return yta(K)};
+// Slät halva i höjd med kanten, med ett rakt snitt mot mönstret. t=-1 nedåt, 1 uppåt
+const slat=t=>{const N=120,r=RK+.0065,K=[],F=[];for(let i=0;i<=N;i++){const x=-r*Math.cos(i/N*PI),y=t*r*Math.sin(i/N*PI),a=t*Math.min(.006,Math.abs(y));K.push([[x,0,B-.03],[x,0,H-.006],[x,t*Math.min(.002,Math.abs(y)),H-.0015],[x,a,H]]);F.push([[x,a,H],[x,y,H]])}return[yta(K),yta(F)]};
+// Dag och natt är varandras spegelbilder: ett steg per timme, som reser sig mot talet eller sjunker mot det
+function himmel(n,t){n=Math.max(3,Math.min(9,n));const cy=-t*.27,N=240,K=[],ring=(u,z)=>{const q=RI+(HUB-RI)*u;return Array.from({length:N+1},(_,k)=>{const v=k/N*2*PI,s=Math.sin(v),c=Math.cos(v),w=(RI-HUB)/n-Math.abs(cy)/n*(c*(cy<0?-1:1)),g=Math.min(TOPP-B,Math.max(.004,w*.95));return[q*s,cy*u+q*c,TOPP-g*(1-z)]})};for(let i=0;i<n;i++)for(let k=0;k<=10;k++){const v=k/10;K.push(ring((i+v)/n,t>0?1-Math.cos(v*PI/2):Math.cos(v*PI/2)))}return{y:[...amne(),yta(K),...mitt().map(p=>p.map((v,i)=>i%3===1?v+cy:v))],t:[0,cy,H]}}
+const blad=(P)=>vinkel(P,HUB-.01,RI);
+// Varje form räknar ut sig själv från talet. Svaret är ytor, textens plats och höjd.
 const FORM={
- varv(n){const m=Math.max(4,Math.min(60,Math.round(n/(n<1500?25:100)))),L=kant(),a=.95,b=HUB,d=(a-b)/m;for(let i=0;i<m;i++){const r=a-i*d;L.push([0,0,r,H],[0,0,r-d*.5,H-.035],[0,0,r-d,H])}L.push([0,0,0,H]);return{y:[ringar(L)],t:[0,0,H]}},
- korn(n){const z=H-.08,y=[ringar([...kant(H-.0),[0,0,.95,H],[0,0,.94,z],[0,0,0,z]]),mitt()],r0=.585,r1=.915,s=Math.min(.045,.62*Math.sqrt((r1*r1-r0*r0)/n));const p=[];for(let i=0;i<n;i++){const r=Math.sqrt(r0*r0+(r1*r1-r0*r0)*(i+.5)/n),a=i*2.399963,x=r*Math.sin(a),yy=r*Math.cos(a);p.push(...ringar([[x,yy,s,z],[x,yy,s*.92,z+s*.55],[x,yy,s*.6,z+s*1.05],[x,yy,0,z+s*1.25]],10))}y.push(p);return{y,t:[0,0,H]}},
- trappa(n){n=Math.max(3,Math.round(n));const d=360/n,P=[[0,.02]],steg=i=>{const z=H-.10+.12*i/(n-1);const Q=[];rund(Q,i*d,(i+1)*d,z+.015,.11,6);return Q};for(let i=0;i<n;i++)P.push(...steg(i));P.push([360,.02]);return{y:[vinkel(P,HUB-.01),mitt(H+.03)],t:[0,0,H+.03]}},
+ varv(n){const e=[25,50,100,200,250,500,1000].find(e=>n/e<=26)||2000,m=Math.max(4,Math.round(n/e)),L=[],a=RI,d=(a-HUB+.004)/m,g=Math.min(TOPP-B,d*1.5);for(let i=0;i<m;i++){if(!i)L.push([0,0,a,TOPP]);L.push([0,0,a-d*(i+.5),TOPP-g],[0,0,a-d*(i+1),TOPP])}return{y:[...amne(),ringar(L,240),...mitt()],t:[0,0,H]}},
+ korn(n){const r0=.585,r1=.915,s=Math.min(.045,.62*Math.sqrt((r1*r1-r0*r0)/n)),h=Math.min(TOPP-B,s*1.5),z=TOPP-h,y=[...amne(),ringar([[0,0,RI,z],[0,0,.5,z]]),...mitt()],p=[];for(let i=0;i<n;i++){const r=Math.sqrt(r0*r0+(r1*r1-r0*r0)*(i+.5)/n),a=i*2.399963,x=r*Math.sin(a),yy=r*Math.cos(a);p.push(...ringar([[x,yy,s,z],[x,yy,s*.92,z+h*.42],[x,yy,s*.62,z+h*.82],[x,yy,0,z+h]],12))}y.push(p);return{y,t:[0,0,H]}},
+ // Ett blad per kilometer, alla lika
+ trappa(n){n=Math.max(3,Math.round(n));const d=360/n,P=[];for(let i=0;i<n;i++)for(let k=0;k<=12;k++){const v=k/12;P.push([(i+v)*d,B+(TOPP-B)*Math.sin(v*PI/2)])}return{y:[...amne(),blad(P),...mitt()],t:[0,0,H]}},
  // En pelare per kilometer
- timme(km){const h=2/km,q=Math.max(10,Math.round(170/km)),K=[];for(let i=0;i<km;i++)for(let k=0;k<=q;k++){const x=-1+h*(i+k/q),z=H-.13+.115*Math.pow(Math.sin(k/q*PI),.6),Y=Math.sqrt(Math.max(0,1-x*x));K.push([[x,0,.02],[x,0,z],[x,Math.max(0,Y-C),z],[x,Y,z-C],[x,Y,.02]])}return{y:[yta(K),remsor([[-1,H],[0,H]])],t:[0,-.42,H]}},
- rader(n){return{y:[tvars(n,90,PROF.kupa(n)),mitt()],t:[0,0,H]}},
- vecka(U){const n=Math.max(2,Math.round(U.reduce((a,b)=>a+b,0)/7)),lucka=9,b=360/7,P=[[-b/2,.02],[-b/2,H]];for(let i=0;i<7;i++){const a=(i-.5)*b+lucka/2,e=a+b-lucka,Q=[];for(let k=0;k<n;k++){const x=a+(e-a)*k/n,w=(e-a)/n;for(let j=0;j<=8;j++)Q.push([x+w*j/8,H-.115+.105*Math.sin(j/8*PI)])}P.push([a,H],...Q,[e,H])}P.push([360-b/2,H],[360-b/2,.02]);return{y:[vinkel(P,HUB-.01),mitt()],t:[0,0,H]}},
+ timme(km){return{y:[...amne(),raffla(km,()=>0),...slat(-1)],t:[0,-.42,H]}},
+ rader(n){return{y:[...amne(),raffla(n,Y=>-Y,([x,y,z])=>[y,-x,z]),...mitt()],t:[0,0,H]}},
+ vecka(U){const n=Math.max(2,Math.round(U.reduce((a,b)=>a+b,0)/7)),lucka=9,b=360/7,P=[[-b/2,TOPP]];for(let i=0;i<7;i++){const a=(i-.5)*b+lucka/2,e=a+b-lucka,w=(e-a)/n;P.push([a,TOPP]);for(let k=0;k<n;k++)for(const u of tat(12))P.push([a+w*(k+u),kupa(u)]);P.push([e,TOPP])}P.push([360-b/2,TOPP]);return{y:[...amne(),blad(P),...mitt()],t:[0,0,H]}},
  gryning(n){return himmel(n,1)},
  natt(n){return himmel(n,-1)},
+ // Kallt räknas nedåt från nollan i mitten, varmt uppåt. Exakta spegelbilder.
  kallt(n){return halva(n,-1)},
  varmt(n){return halva(n>24?Math.round(n/2):n,1)},
- vagor(mm,d){const n=Math.max(2,Math.round(mm)),z0=H-.045,ring=(x,y,R,b,h)=>ringar([2.2,1.5,.9,.4,0,-.4,-.9,-1.5,-2.2].map(u=>[x,y,R+u*b,z0-.001+h*Math.exp(-u*u*.9)]),220),y=[ringar([...kant(),[0,0,.962,H],[0,0,.95,H-.012],[0,0,.95,z0],[0,0,0,z0]])];const W=Array.from({length:n-1},(_,k)=>Math.pow(1.42,k)),S_=W.reduce((a,b)=>a+b,0);let r=HUB;const l=.895-r;for(let k=0;k<n;k++){const t=k/(n-1);y.push(ring(0,0,r,.011+.007*t,.044-.020*t));r+=(W[k]||0)/S_*l}
-  return{y,t:[0,0,z0]}},
- vind(n){const a=HUB+.008,Rb=.95,q=Rb-a*a/Rb,N=150,sida=t=>{const K=[],m=n*10,Fl=[];for(let i=0;i<=m;i++)Fl.push(Math.max(.0006,i/m));for(let g=78;g<90;g++)Fl.push(Math.sin(rad(g)));Fl.sort((x,y)=>x-y);for(const f0 of Fl){const f=Math.min(.99995,f0),psi=q*f,z=H-.135+.125*Math.pow(Math.abs(Math.sin(f*n*PI)),.8),u=Math.asin(f),k=[];for(let j=0;j<=N;j++){const e=j/N,g=e<.5?.5*Math.pow(2*e,2.4):1-.5*Math.pow(2-2*e,2.4),v=u+(PI-2*u)*g,w=psi/Math.sin(v),r=Math.min(Rb,(w+Math.sqrt(w*w+4*a*a))/2),x=r*Math.cos(v),y=t*r*Math.sin(v);k.push([x,y,z])}K.push(k)}return yta(K)};return{y:[sida(1),sida(-1),ringar([...kant(),[0,0,Rb+.012,H],[0,0,Rb,H-.012],[0,0,Rb,H-.16]]),mitt()],t:[0,0,H]}},
- // Land är slätt där det är sprunget och räfflat där det är kvar. Vattnet runt om ligger lägre.
- stad(P,d){const zf=H-.10,Q=skar(P),c=snitt(Q,d.andel),y=[ringar([...kant(),[0,0,.962,H],[0,0,.95,H-.012],[0,0,.95,zf-.10]])],n=26,h=2/n,V=[];
-  for(let i=0;i<n;i++)for(let j=0;j<=6;j++){const v=j/6*PI;V.push([-1+h*(i+.5)-h*.5*Math.cos(v),zf-.05+.04*Math.sin(v)])}const hav=geometri([remsor(V).map((v,i)=>i%3===2?v:v*.958)]);
-  const x=(c<=-1?[Q]:halvplan(Q,c,1)).map(q=>skiva(q,zf-.06,H,.014));if(c>-1){for(const q of halvplan(Q,c,-1))x.push(skiva(q,zf-.06,zf+.012,.003));y.push(...rafflor(Q,c-.010,zf+.004,H-.012))}
+ vagor(mm,d){const n=Math.max(2,Math.round(mm)),y=[...amne()],W=Array.from({length:n-1},(_,k)=>Math.pow(1.42,k)),S_=W.reduce((a,b)=>a+b,0),l=.875-HUB,L=[];let r=HUB;const G=[];for(let k=0;k<n;k++){G.push([r,.013+.007*k/(n-1)]);r+=(W[k]||0)/S_*l}
+  const z=x=>B+(TOPP-B)*Math.min(1,G.reduce((s,[c,b])=>s+Math.exp(-Math.pow((x-c)/b,2)*.9),0)),m=520;for(let i=0;i<=m;i++){const x=RI+(HUB-.07-RI)*i/m;L.push([0,0,x,z(x)])}L.push([0,0,0,B]);return{y:[...amne(),ringar(L,240)],t:[0,0,B]}},
+ vind(n){const a=HUB+.004,Rb=RI,q=Rb-a*a/Rb,N=150,sida=t=>{const K=[],Fl=[];for(let i=0;i<n;i++)for(const u of tat(16).slice(i?1:0))Fl.push([Math.max(.0006,(i+u)/n),kupa(u)]);for(let g=70;g<90;g++){const f=Math.sin(rad(g));Fl.push([f,kupa(f*n%1)])}Fl.sort((x,y)=>x[0]-y[0]);for(const[f0,z]of Fl){const f=Math.min(.99995,f0),psi=q*f,u=Math.asin(f),k=[];for(let j=0;j<=N;j++){const e=j/N,g=e<.5?.5*Math.pow(2*e,2.4):1-.5*Math.pow(2-2*e,2.4),v=u+(PI-2*u)*g,w=psi/Math.sin(v),r=Math.min(Rb,(w+Math.sqrt(w*w+4*a*a))/2);k.push([r*Math.cos(v),t*r*Math.sin(v),z])}K.push(k)}return yta(K)};return{y:[...amne(),sida(1),sida(-1),...mitt()],t:[0,0,H]}},
+ // Land är slätt där det är sprunget och räfflat där det är kvar. Vattnet runt om ligger på botten.
+ stad(P,d){const Q=skar(P),c=snitt(Q,d.andel),y=[...amne()],n=26,h=2*RI/n,V=[];
+  for(let i=0;i<n;i++)for(let j=0;j<=10;j++){const v=j/10*PI,yy=-RI+h*(i+.5)-h*.5*Math.cos(v),X=Math.sqrt(Math.max(0,RI*RI-yy*yy));V.push([-1,-.5,0,.5,1].map(t=>[X*t,yy,B+.026*Math.sin(v)]))}const hav=geometri([yta(V)]),zl=B+.032;
+  const x=(c<=-1?[Q]:halvplan(Q,c,1)).map(q=>skiva(q,B-.02,H,.012));if(c>-1){for(const q of halvplan(Q,c,-1))x.push(skiva(q,B-.02,zl,.003));y.push(...rafflor(Q,c-.010,zl-.006,TOPP))}
   return{y,hav,x,t:[0,c<=-1?0:d.andel>=.5?Math.max(0,c+.30):Math.min(0,c-.30),H]}}};
+const halva=(n,t)=>({y:[...amne(),halvrand(n,t),...slat(-t)],t:[0,-t*.42,H]});
+// n räfflor tvärs över ena halvan, räknade från mitten
+function halvrand(n,t){const T_=tat(Math.max(12,Math.round(160/n))),h=RI/n,K=[];for(let i=0;i<n;i++)for(const u of T_){const y=h*(i+u),X=Math.sqrt(Math.max(0,RI*RI-y*y));K.push([-1,-.5,0,.5,1].map(s=>[X*s,t*y,kupa(u)]))}return yta(K)}
 const yta_=Q=>{let a=0;for(let i=0;i<Q.length;i++){const[x,y]=Q[i],[u,v]=Q[(i+1)%Q.length];a+=x*v-u*y}return Math.abs(a)/2};
 // Klipper en form mot medaljens runda innerkant
-const RI=.956,klipp=(Q,R=RI,n=96)=>{for(let k=0;k<n&&Q.length;k++){const a=(k+.5)/n*2*PI,c=Math.cos(a),s=Math.sin(a),d=R*Math.cos(PI/n),in_=p=>p[0]*c+p[1]*s-d,U=[];for(let i=0;i<Q.length;i++){const p=Q[i],q=Q[(i+1)%Q.length],u=in_(p),v=in_(q);if(u<=0)U.push(p);if(u<0&&v>0||u>0&&v<0){const t=u/(u-v);U.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])}}Q=U}return Q};
+const klipp=(Q,R=RI,n=96)=>{for(let k=0;k<n&&Q.length;k++){const a=(k+.5)/n*2*PI,c=Math.cos(a),s=Math.sin(a),d=R*Math.cos(PI/n),in_=p=>p[0]*c+p[1]*s-d,U=[];for(let i=0;i<Q.length;i++){const p=Q[i],q=Q[(i+1)%Q.length],u=in_(p),v=in_(q);if(u<=0)U.push(p);if(u<0&&v>0||u>0&&v<0){const t=u/(u-v);U.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])}}Q=U}return Q};
 // Stadsdelen fyller tre fjärdedelar av medaljen, med tyngdpunkten i mitten
 const punkter=P=>{const Q=[];for(let i=2;i<P.length;i+=2)Q.push([P[i]/1000,P[i+1]/1000]);return Q};
 function skar(P){const Q=punkter(P),cx=P[0]/1000,cy=P[1]/1000,m=g=>Q.map(([x,y])=>[(x-cx)*g,(y-cy)*g]);let a=1,b=9;for(let i=0;i<22;i++){const g=(a+b)/2;if(yta_(klipp(m(g)))<PI*RI*RI*.74)a=g;else b=g}return klipp(m(b))}
@@ -71,7 +75,8 @@ const bak=()=>{const p=ringar([[0,0,1,.03],[0,0,1,C],[0,0,1-C,0],[0,0,.955,0],[0
 
 export const TON={guld:'#dcae5c',silver:'#c6cad0',brons:'#b06f48',svart:'#3b3d42',vit:'#dedbd4',orange:'#ff5a1e',gra:'#6b6b6c'};
 const SILVER=TON.silver,SVART=TON.svart,VIT=TON.vit,GRA=TON.gra;
-const material=c=>new T.MeshPhysicalMaterial({color:new T.Color(c),...(c===GRA?{metalness:.8,roughness:.46,envMapIntensity:1.05}:c===VIT?{metalness:.62,roughness:.36,envMapIntensity:1.25}:{metalness:1,roughness:.3})});
+const farg_=q=>{q.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularF90=mix(1.,.4,metalnessFactor);')};return q};
+const material=c=>farg_(new T.MeshPhysicalMaterial({color:new T.Color(c),...(c===GRA?{metalness:.8,roughness:.46,envMapIntensity:1.05}:c===VIT?{metalness:.62,roughness:.36,envMapIntensity:1.25}:{metalness:1,roughness:.3})}));
 // Texten: en rad blir en lista med [bokstav, bredd]
 const rad_=(t,k)=>{const{g,k:K}=TYP[k],L=[...String(t)].map(c=>g[c]?c:c===' '||c==='\u202f'||c==='\u00a0'?' ':'').filter(Boolean);return L.map((c,i)=>[k+c,(g[c][1]+(K[c+L[i+1]]||0))/1000])};
 const bredd=(R,s,sp=0)=>R.reduce((a,g)=>a+g[1]*s+sp,0)-sp;
@@ -112,7 +117,7 @@ function bygg(d){const F=delar(d),c=TON[d.c],mat=material(c),O=new T.Group(),X=n
  O.children.forEach(o=>o.position.z-=.095);const U=new T.Group();U.rotation.order='YXZ';U.add(O);return U}
 // Ljuset: mörk studio med några stora lådor
 function studio(r){const s=new T.Scene();s.background=new T.Color(0x050506);const l=(x,y,z,w,h,i,c='#fff')=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)};
- l(-6,5,5,5,6,9);l(6.5,2,2.4,1.4,9,11);l(1,-7,4,8,1.6,5);{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),q=g.createLinearGradient(100,0,28,128);q.addColorStop(0,'#fff');q.addColorStop(.42,'#b9b9b9');q.addColorStop(1,'#3a3a3a');g.fillStyle=q;g.fillRect(0,0,128,128);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(9,9),new T.MeshBasicMaterial({map:t,color:new T.Color(1.35,1.35,1.35),side:T.DoubleSide}));m.position.set(0,0,10);m.lookAt(0,0,0);s.add(m)}l(-2.5,3.5,9,5,3,1.6);l(-7,-2,-1,1.5,7,4);l(3,7,-3,8,2,5);l(-3,-4,-7,6,4,3);l(4,3,-7,3,4,4);
+ l(-6,5,5,5,6,9);l(6.5,2,2.4,1.4,9,11);l(1,-7,4,8,1.6,5);{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),q=g.createLinearGradient(100,0,28,128);q.addColorStop(0,'#fff');q.addColorStop(.42,'#b9b9b9');q.addColorStop(1,'#3a3a3a');g.fillStyle=q;g.fillRect(0,0,128,128);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(9,9),new T.MeshBasicMaterial({map:t,color:new T.Color(1.35,1.35,1.35),side:T.DoubleSide}));m.position.set(0,0,10);m.lookAt(0,0,0);s.add(m)}l(-2.5,3.5,9,5,3,1.6);l(-7,-2,-1,1.5,7,4);l(3,7,-3,8,2,5);l(-3,-4,-7,6,4,3);l(4,3,-7,3,4,4);l(6,0,-7.5,5,9,.75);l(-4.5,0,-8.5,5,9,.75);
  const p=new T.PMREMGenerator(r),t=p.fromScene(s,.015).texture;p.dispose();return t}
 function scen(r){const s=new T.Scene();s.environment=studio(r);const k=new T.DirectionalLight('#fff',3.2);k.position.set(-3.2,3.4,3);k.castShadow=true;k.shadow.mapSize.set(2048,2048);Object.assign(k.shadow.camera,{left:-1.5,right:1.5,top:1.5,bottom:-1.5,near:1,far:9});k.shadow.bias=-.0006;k.shadow.normalBias=.022;k.shadow.radius=3;s.add(k);
  return s}
@@ -124,7 +129,7 @@ const vila=()=>{clearTimeout(vilar);vilar=setTimeout(()=>{if(!oppen&&!spelar&&!i
 const bort=U=>{if(S)S.remove(U);U.traverse(o=>{if(o.isMesh&&o.material.map){o.material.map.dispose();o.material.normalMap?.dispose();o.geometry.dispose()}})};
 const vy=(z,a)=>{K.clearViewOffset();K.aspect=a;K.position.z=z;K.updateProjectionMatrix()};
 // En stillbild med genomskinlig botten. Får vänta medan en medalj är öppen.
-export async function bild(d,px=504){while(oppen||spelar||iListan)await new Promise(r=>setTimeout(r,300));vakna();R.setPixelRatio(1);R.setSize(px,px,false);vy(6.0,1);const U=bygg(d);S.add(U);R.render(S,K);bort(U);const b=await new Promise((ok,nej)=>R.domElement.toBlob(b=>b?ok(b):nej(new Error('bild')),'image/webp',.92));vila();return b}
+export async function bild(d,px=504,ry=0){while(oppen||spelar||iListan)await new Promise(r=>setTimeout(r,300));vakna();R.setPixelRatio(1);R.setSize(px,px,false);vy(6.0,1);const U=bygg(d);U.rotation.y=ry;S.add(U);R.render(S,K);bort(U);const b=await new Promise((ok,nej)=>R.domElement.toBlob(b=>b?ok(b):nej(new Error('bild')),'image/webp',.92));vila();return b}
 // Stor medalj: dra för att snurra, tryck för att vända
 let oppen=null,spelar=0;
 const CSS=`#mstor{position:fixed;inset:0;z-index:40;background:#121213;color:#f3f2ee;touch-action:none;user-select:none;-webkit-user-select:none;animation:mstor .4s cubic-bezier(.16,1,.3,1)}@keyframes mstor{from{opacity:0}}#mstor.ut{opacity:0;transition:opacity .22s}#mstor canvas{position:absolute;inset:0;width:100%;height:100%;animation:mstorc .6s cubic-bezier(.16,1,.3,1)}@keyframes mstorc{from{transform:scale(.86)}}#mstor .mx{position:absolute;top:calc(env(safe-area-inset-top) + 14px);right:14px;width:44px;height:44px;min-height:0;padding:0;border-radius:22px;background:#2a2b2d;color:inherit;display:grid;place-items:center}#mstor .mn{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;align-items:center;gap:16px}#mstor .mg{height:52px;min-height:0;padding:0 26px;border-radius:26px;background:#f3f2ee;color:#17191a;font-weight:600;justify-content:center}@media(prefers-reduced-motion:reduce){#mstor,#mstor canvas{animation:none}}`;
