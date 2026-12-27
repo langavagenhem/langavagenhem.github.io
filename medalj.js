@@ -25,12 +25,19 @@ const tat=q=>Array.from({length:q+1},(_,k)=>(1-Math.cos(k/q*PI))/2);
 // Spåren grundar upp och slutar mjukt en bit innan kanten
 const ton=(z,x,y,ut=.34)=>{const t=Math.min(1,Math.max(0,(RI-Math.hypot(x,y))/ut));return TOPP-(TOPP-z)*(1-(1-t)*(1-t))};
 // Räfflor längs y, från y0(x) till kanten
-const raffla=(n,fran,vrid=p=>p)=>{const T_=tat(Math.max(16,Math.round(240/n))),h=2*RI/n,K=[];for(let i=0;i<n;i++)for(const u of T_){const x=-RI+h*(i+u),Y=Math.sqrt(Math.max(0,RI*RI-x*x)),a=fran(Y),z=kupa(u);K.push(Array.from({length:33},(_,k)=>{const t=a<0?(1-Math.cos(k/32*PI))/2:Math.sin(k/32*PI/2),y=a+(Y-a)*t;return vrid([x,y,ton(z,x,y)])}))}return yta(K)};
+const raffla=(n,fran,vrid=p=>p)=>{const T_=tat(Math.max(16,Math.round(240/n))),h=2*RI/n,K=[];for(let i=0;i<n;i++)for(const u of T_){const x=-RI+h*(i+u),Y=Math.sqrt(Math.max(0,RI*RI-x*x)),a=fran(Y),z=kupa(u);const tva=fran(1)<0,N=tva?64:32,q=tva&&Math.abs(x)<HUB?Math.sqrt(HUB*HUB-x*x):0;K.push(Array.from({length:N+1},(_,k)=>{let y;if(tva){const s=k<N/2?-1:1,t=Math.abs(k-N/2)/(N/2);y=s*(q+(Y-q)*(1-Math.cos(t*PI))/2)}else y=a+(Y-a)*Math.sin(k/N*PI/2);return vrid([x,y,ton(z,x,y)])}))}return yta(K)};
 // Slät halva i höjd med kanten, med ett rakt snitt mot mönstret. t=-1 nedåt, 1 uppåt
 const slat=t=>{const N=120,r=RK+.0065,K=[],F=[];for(let i=0;i<=N;i++){const x=-r*Math.cos(i/N*PI),y=t*r*Math.sin(i/N*PI),a=t*Math.min(.006,Math.abs(y));K.push([[x,0,B-.03],[x,0,H-.006],[x,t*Math.min(.002,Math.abs(y)),H-.0015],[x,a,H]]);F.push([[x,a,H],[x,y,H]])}return[yta(K),yta(F)]};
 // Dag och natt är varandras spegelbilder: ett steg per timme, som reser sig mot talet eller sjunker mot det
-function himmel(n,t){n=Math.max(3,Math.min(9,n));const cy=-t*.27,N=240,K=[],ring=(u,z)=>{const q=RI+(HUB-RI)*u;return Array.from({length:N+1},(_,k)=>{const v=k/N*2*PI,s=Math.sin(v),c=Math.cos(v),w=(RI-HUB)/n-Math.abs(cy)/n*(c*(cy<0?-1:1)),g=Math.min(TOPP-B,Math.max(.004,w*.95));const X=q*s,Y=cy*u+q*c;return[X,Y,ton(TOPP-g*(1-z),X,Y,.16)]})};for(let i=0;i<n;i++)for(let k=0;k<=16;k++){const v=k/16;K.push(ring((i+v)/n,t>0?1-Math.cos(v*PI/2):Math.cos(v*PI/2)))}return{y:[...amne(),yta(K),...mitt().map(p=>p.map((v,i)=>i%3===1?v+cy:v))],t:[0,cy,H]}}
+function himmel(n,t,cy=-t*.27){n=Math.max(3,Math.min(9,n));const N=240,K=[],ring=(u,z)=>{const q=RI+(HUB-RI)*u;return Array.from({length:N+1},(_,k)=>{const v=k/N*2*PI,s=Math.sin(v),c=Math.cos(v),w=(RI-HUB)/n-Math.abs(cy)/n*(c*(cy<0?-1:1)),g=Math.min(TOPP-B,Math.max(.004,w*.95));const X=q*s,Y=cy*u+q*c;return[X,Y,ton(TOPP-g*(1-z),X,Y,.16)]})};for(let i=0;i<n;i++)for(let k=0;k<=16;k++){const v=k/16;K.push(ring((i+v)/n,t>0?1-Math.cos(v*PI/2):Math.cos(v*PI/2)))}return{y:[...amne(),yta(K),...mitt().map(p=>p.map((v,i)=>i%3===1?v+cy:v))],t:[0,cy,H]}}
 const blad=(P)=>vinkel(P,HUB-.01,RI);
+const valv=u=>(kupa(u)-B)/(TOPP-B),djup=(k,b)=>TOPP-Math.min(TOPP-B,Math.max(.004,b))*(1-k);
+// Jordklotets längdgrader: ju längre bort, desto fler
+function glob(n){const Ys=Array.from({length:81},(_,i)=>-RI*Math.cos(i/80*PI)),K=[];for(let i=0;i<n;i++)for(const u of tat(12)){const a=-PI/2+PI*i/n,b=a+PI/n,A=Math.sin(a),C_=Math.sin(b);K.push(Ys.map(y=>{const X=Math.sqrt(Math.max(0,RI*RI-y*y)),x=X*(A+(C_-A)*u);return[x,y,ton(djup(valv(u),X*(C_-A)*.8),x,y,.2)]}))}return yta(K)}
+// Kvarter: plana block med gatorna som smala spår emellan
+function kvarter(n){const h=2*RI/n,g=Math.min(.16,.045/h),U=[0,.12,.28,.46,.64,.82,1].map(t=>t*g),S_=[...U,.3,.5,.7,...U.map(u=>1-u).reverse()],f=u=>{const t=Math.min(1,Math.min(u,1-u)/g);return Math.sin(t*PI/2)},L=[];for(let i=0;i<n;i++)for(const u of S_.slice(i?1:0))L.push([-RI+h*(i+u),f(u)]);return yta(L.map(([x,a])=>{const Y=Math.sqrt(Math.max(0,RI*RI-x*x));return L.map(([y,b])=>{const v=Math.max(-Y,Math.min(Y,y));return[x,v,ton(djup(a*b,.07),x,v,.08)]})}))}
+// Löparbana: ett varv per gång du sprungit rundan, runt en slät innerplan
+function bana(n){const a=.27,d0=.35,d1=RI,N=240,r=(d,v)=>{const s=Math.abs(Math.sin(v)),c=Math.abs(Math.cos(v));return s*a<=d*c||s<1e-6?a*c+Math.sqrt(Math.max(0,d*d-a*a*s*s)):d/s},ring=(d,z)=>Array.from({length:N+1},(_,i)=>{const v=i/N*2*PI,q=Math.min(RI,r(d,v)),x=q*Math.cos(v),y=q*Math.sin(v);return[x,y,typeof z==='number'?z:ton(z(),x,y,.2)]}),b=(d1-d0)/n,K=[];for(let i=0;i<n;i++)for(const u of tat(12).slice(i?1:0)){const z=djup(valv(u),b);K.push(ring(d0+b*(i+u),()=>z))}return[yta(K),yta([ring(d0,B-.03),ring(d0,H-.008),ring(d0-.002,H-.002),ring(d0-.007,H)]),yta([ring(d0-.007,H),ring(d0-.007,H).map(()=>[0,0,H])])]}
 // Varje form räknar ut sig själv från talet. Svaret är ytor, textens plats och höjd.
 const FORM={
  varv(n){const e=[25,50,100,200,250,500,1000].find(e=>n/e<=26)||2000,m=Math.max(4,Math.round(n/e)),L=[],a=RI,d=(a-HUB+.004)/m,g=Math.min(TOPP-B,d*1.5);for(let i=0;i<m;i++){if(!i)L.push([0,0,a,TOPP]);L.push([0,0,a-d*(i+.5),TOPP-g],[0,0,a-d*(i+1),TOPP])}return{y:[...amne(),ringar(L,240),...mitt()],t:[0,0,H]}},
@@ -40,6 +47,11 @@ const FORM={
  // En pelare per kilometer
  timme(km){return{y:[...amne(),raffla(km,()=>0),...slat(-1)],t:[0,-.42,H]}},
  rader(n){return{y:[...amne(),raffla(n,Y=>-Y,([x,y,z])=>[y,-x,z]),...mitt()],t:[0,0,H]}},
+ veckor(n){return{y:[...amne(),raffla(n,Y=>-Y),...mitt()],t:[0,0,H]}},
+ hojd(n){return himmel(n,1,0)},
+ bort(n){return{y:[...amne(),glob(n),...mitt()],t:[0,0,H]}},
+ gator(n){return{y:[...amne(),kvarter(n),...mitt()],t:[0,0,H]}},
+ varje(n){return{y:[...amne(),...bana(n)],t:[0,0,H]}},
  vecka(U){const n=Math.max(2,Math.round(U.reduce((a,b)=>a+b,0)/7)),lucka=9,b=360/7,P=[[-b/2,TOPP]];for(let i=0;i<7;i++){const a=(i-.5)*b+lucka/2,e=a+b-lucka,w=(e-a)/n;P.push([a,TOPP]);for(let k=0;k<n;k++)for(const u of tat(12))P.push([a+w*(k+u),kupa(u)]);P.push([e,TOPP])}P.push([360-b/2,TOPP]);return{y:[...amne(),blad(P),...mitt()],t:[0,0,H]}},
  gryning(n){return himmel(n,1)},
  natt(n){return himmel(n,-1)},

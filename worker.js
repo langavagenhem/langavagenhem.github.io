@@ -334,6 +334,8 @@ async function natet(o) {
   if (o.op === 'lagg') { const ok = []; for (const [at, S] of o.L) try { const P = await nspar(S); if (P.lat === undefined) continue; nlagg(at, P, P.lat); ok.push(at) } catch (e) { console.log('nät', '' + e) } nlev = null; return ok }
   if (o.op === 'bort') { for (const at of o.L) NAT.R.delete(at); nlev = null; return 1 }
   if (o.op === 'visa') return nrita(o.L);
+  // Kilometer gata som var nya när rundan sprangs, i tur och ordning
+  if (o.op === 'nya') { const N = NAT, sedd = new Uint8Array(N.E.length); return o.L.map(at => { let d = 0; for (const e of N.R.get(at) || []) if (!sedd[e]) { sedd[e] = 1; const [i, j] = N.E[e]; d += Math.hypot(N.x[i] - N.x[j], N.y[i] - N.y[j]) } return d / 1e3 }) }
   if (o.op === 'gammalt') return ngammalt(o.L, o.utom);
   if (o.op === 'ut') return nut()
 }
