@@ -112,6 +112,20 @@ function clean(es, s) {
   return { es: out, ns, len: ds[ds.length - 1] };
 }
 function through(wp, lim) { const used = new Set(); let es = []; for (let i = 1; i < wp.length; i++) { const p = path(wp[i - 1], wp[i], used); if (!p) return null; for (const e of p) used.add(e); es = es.concat(p) } const R = clean(es, wp[0], lim); return R.es.length ? Object.assign(R, { wp }) : null }
+// Söker utåt från hela rundan samtidigt. Där två sökningar möts finns en väg som lämnar rundan och kommer tillbaka på ett annat ställe.
+function omvagar(R) {
+  const { A, B, L, off, adj, old } = G, inne = new Set(R.es), cum = [0], cny = [0]; for (const e of R.es) { cum.push(cum[cum.length - 1] + L[e]); cny.push(cny[cny.length - 1] + (old && old[e] ? 0 : L[e])) }
+  const K = new Map(), hn = [], hk = [], push = (n, k) => { let i = hn.length; hn.push(n); hk.push(k); while (i) { const p = (i - 1) >> 1; if (hk[p] <= k) break; hn[i] = hn[p]; hk[i] = hk[p]; i = p } hn[i] = n; hk[i] = k };
+  const pop = () => { const r = [hn[0], hk[0]], n = hn.pop(), k = hk.pop(), l = hn.length; if (l) { let i = 0; for (; ;) { let c = 2 * i + 1; if (c >= l) break; if (c + 1 < l && hk[c + 1] < hk[c]) c++; if (hk[c] >= k) break; hn[i] = hn[c]; hk[i] = hk[c]; i = c } hn[i] = n; hk[i] = k } return r };
+  R.ns.forEach((n, i) => { if (!K.has(n)) { K.set(n, { k: 0, i, d: 0, ny: 0, e: -1, klar: false }); push(n, 0) } });
+  const max = 750, nytt = e => old && old[e] ? 0 : L[e], M = [];
+  while (hn.length) { const [u, k] = pop(), a = K.get(u); if (a.klar || k > a.k) continue; a.klar = true; for (let j = off[u]; j < off[u + 1]; j++) { const e = adj[j]; if (inne.has(e)) continue; const v = A[e] === u ? B[e] : A[e], d = a.d + L[e]; if (d > max) continue; const q = K.get(v), kk = k + C[e] * (nytt(e) ? .55 : 1.5); if (q && q.klar) { if (q.i !== a.i && a.e !== e && q.e !== e) M.push([u, v, e]); continue } if (!q || kk < q.k) { K.set(v, { k: kk, i: a.i, d, ny: a.ny + nytt(e), e, klar: false }); push(v, kk) } } }
+  const F = [], tak = Math.min(1500, Math.max(500, R.len * .18));
+  for (const [u, v, e] of M) { let a = K.get(u), b = K.get(v), p = u, q = v; if (a.i > b.i) { [a, b] = [b, a];[p, q] = [q, p] } const bit = cum[b.i] - cum[a.i], extra = a.d + L[e] + b.d - bit, ny = a.ny + nytt(e) + b.ny - (cny[b.i] - cny[a.i]); if (extra < 80 || extra > tak || bit > Math.max(800, R.len * .3) || ny < 200) continue; F.push({ p, q, e, i: a.i, j: b.i, ny, v: ny - .55 * extra }) }
+  F.sort((x, y) => y.v - x.v); const ut = [], till = n => { const r = []; let a = K.get(n); while (a.e >= 0) { r.push(a.e); n = A[a.e] === n ? B[a.e] : A[a.e]; a = K.get(n) } return r };
+  for (const f of F.slice(0, 60)) { if (ut.length >= 4) break; if (ut.some(x => f.i < x.j && f.j > x.i)) continue; const bit = till(f.p).reverse().concat(f.e, till(f.q)); if (new Set(bit).size < bit.length) continue; const N = clean(R.es.slice(0, f.i).concat(bit, R.es.slice(f.j)), R.ns[0]); if (!bit.every(e => N.es.includes(e)) || N.ns[N.ns.length - 1] !== R.ns[R.ns.length - 1]) continue; const ns = [R.ns[f.i]]; for (const e of bit) { const u = ns[ns.length - 1]; ns.push(A[e] === u ? B[e] : A[e]) } if (N.len - R.len < 60) continue; ut.push({ N, ns, extra: N.len - R.len, i: f.i, j: f.j }) }
+  return ut;
+}
 // lang = 1 ger en rund slinga, högre ger en utdragen som når längre ut
 function loop(s, km, th, ph, lang = 1) {
   const T = km * 1000, bred = lang > 1 ? .62 : 1; let r = T / (2 * Math.PI * 1.25), best = null;
@@ -421,6 +435,12 @@ onmessage = async ({ data: o }) => {
       const tom = new Set(); let es = []; for (let i = 1; i < wp.length; i++) { const p = path(wp[i - 1], wp[i], tom); if (p) for (const e of p) { if (es.length && es[es.length - 1] === e && G.L[e] < 90) es.pop(); else es.push(e) } else throw 'Rundan går inte att följa här' }
       C = spara; const ns = [wp[0]]; let len = 0; for (const e of es) { const u = ns[ns.length - 1]; if (G.A[e] !== u && G.B[e] !== u) throw 'Rundan går inte att följa här'; ns.push(G.A[e] === u ? G.B[e] : G.A[e]); len += G.L[e] } if (es.length < 4) throw 'Rundan går inte att följa här';
       const m = wp.length, R = judge({ es, ns, len, off: 0, wp: [wp[0], wp[m >> 2], wp[m >> 1], wp[(m * 3) >> 2], wp[0]] }, o); routes = [R]; hist = []; postMessage({ t: 'routes', job: o.job, routes: [send(R)] }); return
+    }
+    // Omvägen: gator intill rundan som du aldrig sprungit. Svaret är några förslag, det bästa först.
+    if (o.t === 'omvag') { const R = routes[o.r]; if (!R || !G) return; const F = omvagar(R); R.omv = F; postMessage({ t: 'omvag', job: o.job, r: o.r, F: F.map(f => ({ line: f.ns.map(ll), bort: R.ns.slice(f.i, f.j + 1).map(ll), extra: f.extra / 1000 })) }); return }
+    if (o.t === 'omta') {
+      const R = routes[o.r], f = R && R.omv && R.omv[o.i]; if (!f) { postMessage({ t: 'nej', job: o.job }); return }
+      const N = f.N, m = N.ns.length; N.off = 0; N.wp = [N.ns[0], N.ns[m >> 2], N.ns[m >> 1], N.ns[(m * 3) >> 2], N.ns[0]]; N.enkel = R.enkel; hist.push({ r: o.r, R }); routes[o.r] = judge(N, last); postMessage({ t: 'edit', job: o.job, r: o.r, route: send(routes[o.r]), left: hist.length }); return;
     }
     if (o.t === 'gata') { const g = G && gata(o.lon * KX, o.lat * KY, o.r || 45); postMessage({ t: 'gata', id: o.id, g }); return }
     if (o.t === 'flip') { const R = routes[o.r]; if (R) { R.es.reverse(); R.ns.reverse(); R.wp.reverse(); if (R.delar) R.delar.reverse() } return }
