@@ -1,5 +1,5 @@
 {
-const V='163',$=i=>document.getElementById(i),B=document.body.classList;
+const V='164',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -109,7 +109,8 @@ const worker=new Worker('worker.js?v='+V);
 // Kartans rutor och bokstäver: först ur telefonens minne, annars från nätet
 const KLADD=self.caches?caches.open('karta').catch(()=>null):Promise.resolve(null);let KVER=null;
 const kver=()=>KVER||(KVER=(async()=>{const c=await KLADD,sp=c&&await c.match('/_ver'),ny=fetch('https://tiles.openfreemap.org/planet').then(r=>{if(!r.ok)throw r.status;return r.json()}).then(q=>{const v=q.tiles[0];if(c)c.put('/_ver',new Response(v)).catch(()=>{});return v});if(sp){ny.then(v=>{KVER=Promise.resolve(v)}).catch(()=>{});return sp.text()}return ny.catch(e=>{KVER=null;throw e})})());
-async function kruta(p,signal){const c=await KLADD,k='/_t/'+p,[z,x,y]=p.split('/'),sp=c&&await c.match(k);let v;try{v=await kver()}catch(e){if(sp)return sp.arrayBuffer();throw e}if(sp&&sp.headers.get('x-v')===v)return sp.arrayBuffer();
+const friskK=new Set();let friskT=0;function friska(p){friskK.add(p);clearTimeout(friskT);friskT=setTimeout(async()=>{for(const q of [...friskK]){friskK.delete(q);if(running||document.hidden||navigator.onLine===false)break;try{await kruta(q,undefined,true)}catch{}}},8e3)}
+async function kruta(p,signal,farsk){const c=await KLADD,k='/_t/'+p,[z,x,y]=p.split('/'),sp=c&&await c.match(k);let v;try{v=await kver()}catch(e){if(sp)return sp.arrayBuffer();throw e}if(sp&&sp.headers.get('x-v')===v)return sp.arrayBuffer();if(sp&&!farsk){friska(p);return sp.arrayBuffer()}
  try{const r=await fetch(v.replace('{z}',z).replace('{x}',x).replace('{y}',y),{signal});if(!r.ok)throw r.status;const b=await r.arrayBuffer();if(c)c.put(k,new Response(b.slice(0),{headers:{'x-v':v}})).catch(()=>{});return b}catch(e){if(sp)return sp.arrayBuffer();throw e}}
 async function minns(u,signal){const c=await KLADD,sp=c&&await c.match(u);if(sp)return sp;const r=await fetch(u,{signal});if(!r.ok)throw r.status;if(c)c.put(u,r.clone()).catch(()=>{});return r}
 maplibregl.addProtocol('run',async(q,a)=>{const p=q.url.slice(6);return{data:p[0]==='t'?await kruta(p.slice(2),a.signal):await(await minns('https://tiles.openfreemap.org/fonts/'+p.slice(2),a.signal)).arrayBuffer()}});
@@ -1106,17 +1107,22 @@ const back=()=>{if(!document.hidden&&Date.now()-fixAt>4000)locate()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(Date.now()-fixAt>6e5)fresh=true;back()});addEventListener('pageshow',back);addEventListener('focus',back);
 setInterval(()=>{if(!document.hidden&&!denied&&Date.now()-fixAt>(running?12000:30000))locate()},6000);
 const from=p=>{start=p;if(!flyttad)map.jumpTo({center:p});ask();near()};
-let inlast=false;const visaKarta=()=>B.remove('start');map.once('load',visaKarta);setTimeout(visaKarta,1800);
-// Startskärmen följer det som blir klart och släpper när kartan och den första rundan är framme och kameran står still
-{const u=setInterval(()=>{if(!inlast)return;const karta=!B.contains('start'),runda=!B.contains('letar')&&$('len').textContent;startSteg(running?1:.45+(karta?.2:0)+(start?.15:0));if(running){clearInterval(u);startKlar(true)}else if(karta&&runda&&!map.isMoving()){clearInterval(u);startKlar()}},40);setTimeout(()=>clearInterval(u),4000);
- // Kartan glider in en aning medan resten tonar fram
- window.startOppna=()=>{if(lugnt.matches||map.isMoving())return;const z=map.getZoom();map.jumpTo({zoom:z-.16});map.easeTo({zoom:z,duration:950,easing:t=>1-(1-t)**4})}}
+let inlast=false,inlastT=0;const visaKarta=()=>B.remove('start');map.once('load',visaKarta);
+// Startskärmen släpper först när allt står färdigt: alla rutor ritade, platsen känd, rundan framme i sina rätta färger och kameran still.
+// Varje sak har en egen gräns, så att ett dåligt nät aldrig håller appen gisslan.
+{let vilar=false,lugn=0,rutor=0;map.on('idle',()=>vilar=true);for(const n of['movestart','dataloading'])map.on(n,()=>vilar=false);
+ const kl=()=>{if(!inlast)return;const nu=Date.now(),t=nu-inlastT;if(running){clearInterval(u);visaKarta();startKlar(true);return}
+  if(!map.areTilesLoaded())rutor=0;else if(!rutor)rutor=nu;
+  const plats=!!me||denied||t>3e3,runda=!busy&&!B.contains('letar')&&!!routes[cur]&&(!strackP||strackP>=1)||!start&&(denied||t>5e3),R=routes[cur],farg=!R||!logg.length||!!R.ut||t>4e3,karta=!B.contains('start')&&!map.isMoving()&&(vilar||rutor&&nu-rutor>900)||t>9e3;
+  startSteg(.4+(plats?.12:0)+(runda?.2:0)+(farg?.06:0)+(karta?.18:0));
+  if(plats&&runda&&farg&&karta){if(!lugn)lugn=nu;if(nu-lugn>160){clearInterval(u);visaKarta();startKlar()}}else lugn=0};
+ const u=setInterval(kl,40);setTimeout(()=>clearInterval(u),12e3)}
 (async()=>{
  const st=await kv.get('state');saved=await kv.get('saved')||[];logg=await kv.get('logg')||[];gang=await kv.get('gang')||[];for(const x of gang)x.t=x.t||'gang';gatL=await kv.get('gatL')||[];gatI=new Map(gatL.map((k,i)=>[k,i]));vagval=await kv.get('vagval')||[];borta=await kv.get('borta')||[];medriktning=await kv.get('medriktning')!==false;ritaVal();keys=await kv.get('keys');
  if(!keys){try{keys=JSON.parse(localStorage.getItem('run.keys'))||[];sel=Object.assign(sel,JSON.parse(localStorage.getItem('run.sel')))}catch{keys=keys||[]}if(keys.length)kv.set('keys',keys)}try{localStorage.removeItem('run.keys');localStorage.removeItem('run.sel')}catch{}
  if(st&&st.sel){if((st.sel.hem||st.sel.int)&&!st.running){st.routes=null;sel.omr=null}sel=Object.assign(sel,st.sel,{streets:'nya',pass:'lugnt'},st.running?{}:{hem:false,int:''})}if(sel.feel&&!TYPER.some(t=>t[0]===sel.feel)||st&&+st.v<45)sel.feel=sel.feel==='asfalt'?'':'grus';sel.km=Math.max(KMIN,Math.min(KMAX,Math.round(+sel.km||10)));showSel();step=st&&st.running&&Date.now()-st.running<6*36e5?0:1;
  keys=keys||[];gamla();if(st&&st.routes&&st.routes.length){routes=st.routes;for(const R of routes){delete R.ut;delete R.utV}cur=Math.max(0,Math.min(st.cur||0,routes.length-1));start=st.start;manual=st.manual;if(st.running&&Date.now()-st.running<6*36e5){mode(st.running);gjort=await kv.get('gjort')||0;{const q=await kv.get('spar');if(q){spar=q.p||[];sprunget=q.s||0;spT=q.k||[];ank=spar.length?q.a:null}}fixT=Math.max(running,await kv.get('fixT')||0);stoppad=st.stoppad||0;awake();addEventListener('click',()=>{if(running&&medriktning&&!kompass)medRikt()},{once:true,capture:true})}if(stoppad)pausa(stoppad);if((st.v!==V||Date.now()-(st.at||0)>72e5)&&!running&&start&&routes[cur]&&!routes[cur].ed&&isSaved(routes[cur])<0){reserv=routes;routes=[];ask();to(1)}else{to(running&&!stoppad?0:1);draw(!running);if(running)follow(true);restore()}}else{draw();skelett();letar();to(1);setTimeout(()=>{if(!start&&!busy)say('Hämtar din plats')},4000)}
- inlast=true;nyast();setTimeout(async()=>{if(nyttVal()&&routes[cur])nyttFor(routes[cur]);await ytorOm();ihopa();if(logg.length){Nat.synk();vaderHist()}},2500);
+ inlast=true;inlastT=Date.now();if(nyttVal()&&routes[cur])nyttFor(routes[cur]);nyast();setTimeout(async()=>{if(nyttVal()&&routes[cur])nyttFor(routes[cur]);await ytorOm();ihopa();if(logg.length){Nat.synk();vaderHist()}},2500);
  locate();setTimeout(()=>{if(!start){guess=true;from([16.3665,56.664])}},12000);
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
 })();
@@ -1286,7 +1292,9 @@ window._run=Sprungit;window._regn={RG,RF,eko,rita:n=>{const t=performance.now();
 // Den nya versionen laddas ner hel innan appen byter
 const SW=navigator.serviceWorker,hel=async v=>{if(!SW||!SW.controller)return true;return new Promise(ok=>{const k=new MessageChannel(),t=setTimeout(()=>ok(false),4e4);k.port1.onmessage=e=>{clearTimeout(t);ok(e.data)};SW.controller.postMessage({hamta:v},[k.port2])})};
 if(SW)setTimeout(()=>SW.register('sw.js').then(()=>SW.ready).then(r=>r.active.postMessage({hamta:+V})).catch(()=>{}),2500);
-let versT=0;function nyast(){if(running||editing||Date.now()-versT<2e4)return;versT=Date.now();fetch('v.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{v=v.trim();if(+v>+V&&!running&&!editing&&!document.hidden&&!new URLSearchParams(location.search).get('v')?.startsWith(v+'.')){hel(+v).then(ok=>{if(ok&&!running&&!editing&&!document.hidden&&Date.now()-rordT>1500){if(flyttad)try{const c=map.getCenter();sessionStorage.setItem('vy',JSON.stringify({at:Date.now(),c:[c.lng,c.lat],z:map.getZoom(),b:map.getBearing()}))}catch{}location.replace('?v='+v+'.'+Date.now())}})}}).catch(()=>{})}
+let versT=0,nyV=0,bortaT=0;function nyast(){if(running||editing||nyV||Date.now()-versT<2e4)return;versT=Date.now();fetch('v.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():V).then(v=>{v=+v.trim();if(v>+V)hel(v).then(ok=>{if(ok)nyV=v})}).catch(()=>{})}
+// Bytet sker i samma ögonblick som man kommer tillbaka, bakom startskärmen, och bara om man varit borta en stund
+document.addEventListener('visibilitychange',()=>{if(document.hidden){bortaT=Date.now();return}if(nyV&&bortaT&&Date.now()-bortaT>12e4&&!running&&!editing&&!new URLSearchParams(location.search).get('v')?.startsWith(nyV+'.'))location.replace('?v='+nyV+'.'+Date.now())});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)nyast()});addEventListener('pageshow',nyast);
 // Även när appen ligger öppen: en gång i minuten, men bara när ingen har rört skärmen på en stund
 let rordT=0;for(const n of ['pointerdown','touchmove','wheel','keydown'])addEventListener(n,()=>rordT=Date.now(),{passive:true,capture:true});
