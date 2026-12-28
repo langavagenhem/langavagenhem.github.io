@@ -1,5 +1,5 @@
 {
-const V='172',$=i=>document.getElementById(i),B=document.body.classList;
+const V='173',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -873,7 +873,7 @@ map.on('moveend',()=>{if(Tema.nu&&Tema.nu.t==='rutor'){temaRutnat();kvarteren()}
 // Nya rundor ska synas i kartan, men aldrig medan du springer
 setInterval(()=>{if(Tema.nu&&Tema.nu.t&&ready&&inlast&&!running&&!document.hidden&&temaP&&temaSig!==utSig())temaLager()},3e3);
 let temaVald=false;function temaMeny(){const T=Tema.nu,R=$('temar');R.textContent='';const val=(t,f)=>{Tema.satt(t,f);const P=Tema.nu&&Tema.nu.P,mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=P?P.p:natten.matches?'#17191a':'#f8f6f0';temaMeny();if(ready){Tema.om();temat();temaLager()}if(MEDM)MEDM.then(m=>m.tema(P)).catch(()=>{});MEDB.clear();if(gatl)gatTopp(null);if(routes[cur]&&ready){rita(routes[cur],false);cards()}bildS=''};
- R.append(meny('Stil',T&&T.t?Tema.TEKNIK[T.t][0]:'Stil',[['','Som nu'],...Object.entries(Tema.TEKNIK).map(([k,x])=>[k,x[0]])],T?T.t:'',v=>val(v,v?(temaVald&&T?T.f:Tema.TEKNIK[v][1]):(T&&T.t?'':T?T.f:''))),meny('Färg',T?T.P.n:'Färg',[...(T&&T.t?[]:[['','Som nu']]),...Object.entries(Tema.FARG).map(([k,x])=>[k,x.n])],T?T.f:'',v=>{temaVald=true;val(T?T.t:'',v)}))}
+ if(!Tema.DOLD)R.append(meny('Stil',T&&T.t?Tema.TEKNIK[T.t][0]:'Stil',[['','Som nu'],...Object.entries(Tema.TEKNIK).map(([k,x])=>[k,x[0]])],T?T.t:'',v=>val(v,v?(temaVald&&T?T.f:Tema.TEKNIK[v][1]):(T&&T.t?'':T?T.f:''))));R.append(meny('Färg',T?T.P.n:'Färg',[...(T&&T.t?[]:[['','Som nu']]),...Object.entries(Tema.FARG).map(([k,x])=>[k,x.n])],T?T.f:'',v=>{temaVald=true;val(T?T.t:'',v)}))}
 function nycklar(){const m=mork(),Fg=x=>Tema.nu?Tema.farga(x):x,b=Fg(m?'#17191a':'#f8f6f0'),f=Fg(m?'#b08050':'#94602f'),h=Fg(m?'#7a5d3f':'#b98a5e'),r=Fg(m?'#3a7c9c':'#8cc3da');$('keys').textContent='';
 // Först det man springer på, sedan stoppen, sist marken från stad och grönt till vatten och höjd
 const ORDN=['Motionsspår','Stig och grusväg','Vandringsled','Mtb-spår','Dricksvatten','Toalett','Bebyggelse','Park och gräs','Skog','Åker','Våtmark','Strand','Vatten','Höjdkurva, 5 meter'],plats=x=>{const i=ORDN.indexOf(x[0]);return i<0?99:i};

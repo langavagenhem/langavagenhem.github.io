@@ -59,8 +59,9 @@ const Tema = (() => {
       for (const c of [T.v1, T.v0, T.kant, T.blek, ...(T.C || [])]) T.egna.add(c.toLowerCase()); stil.textContent = css(P); document.documentElement.classList.add('tema') } else { T = null; stil.textContent = ''; document.documentElement.classList.remove('tema') }
     try { localStorage.setItem('run.tema', JSON.stringify([t, FARG[f] ? f : ''])) } catch { }
   }
-  let v = []; try { v = JSON.parse(localStorage.getItem('run.tema')) || [] } catch { } satt(v[0], v[1]);
-  return { get nu() { return T }, FARG, TEKNIK, satt, lager, farga, minne, mix, hx,
+  // Teknikerna är dolda tills vidare. Hade någon varit vald går appen tillbaka till det vanliga.
+  const DOLD = true; let v = []; try { v = JSON.parse(localStorage.getItem('run.tema')) || [] } catch { } if (DOLD && v[0]) v = []; satt(v[0], v[1]);
+  return { DOLD, get nu() { return T }, FARG, TEKNIK, satt, lager, farga, minne, mix, hx,
     // Alla färger som sätts på kartan går den här vägen. Originalet sparas, så att man alltid kan byta tillbaka.
     kapsla(map) { const s = map.setPaintProperty.bind(map), l = map.addLayer.bind(map); map.setPaintProperty = (id, p, x, o) => { if (/color|gradient/.test(p) && !/transition/.test(p)) minne.set(id + '|' + p, x); return s(id, p, lager(id, p, x), o) };
       map.addLayer = (L, f) => { if (L.id && L.id[0] !== '_' && L.paint) { const q = {}; for (const k in L.paint) { q[k] = L.paint[k]; if (/color|gradient/.test(k) && !/transition/.test(k)) { minne.set(L.id + '|' + k, L.paint[k]); q[k] = lager(L.id, k, L.paint[k]) } } L = { ...L, paint: q } } return l(L, f) };
