@@ -107,8 +107,10 @@ function rafflor(Q,topp,z0,z1){const N=52,q=10,h=2*RI/N,ut=[];let K=[],forr=-1;c
 function geometri(ytor){const G=[];for(const p of ytor){const g=new T.BufferGeometry();if(p.norm){g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(p.norm,3));g.userData.kant=!p.skugga;G.push(g);continue}g.setAttribute('position',new T.Float32BufferAttribute(p,3));G.push(toCreasedNormals(g,.42))}return G}
 const bak=()=>{const p=ringar([[0,0,1,C],[0,0,1-C,0],[0,0,.955,0],[0,0,.945,.007],[0,0,0,.007]]);for(let i=0;i<p.length;i+=9)for(let k=0;k<3;k++){const t=p[i+3+k];p[i+3+k]=p[i+6+k];p[i+6+k]=t}return p};
 
-export const TON={guld:'#dcae5c',silver:'#c6cad0',brons:'#b06f48',svart:'#3b3d42',vit:'#dedbd4',orange:'#ff5a1e',gra:'#6b6b6c'};
-const SILVER=TON.silver,SVART=TON.svart,VIT=TON.vit,GRA=TON.gra;
+const TON0={guld:'#dcae5c',silver:'#c6cad0',brons:'#b06f48',svart:'#3b3d42',vit:'#dedbd4',orange:'#ff5a1e',gra:'#6b6b6c'};export const TON={...TON0};
+let SILVER=TON.silver,SVART=TON.svart,VIT=TON.vit,GRA=TON.gra;
+// I ett tema får metallerna temats färger
+export function tema(P){const b=(a,c,t)=>{const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)),u=h(a),v=h(c);return'#'+u.map((x,k)=>Math.round(x+(v[k]-x)*t).toString(16).padStart(2,'0')).join('')};Object.assign(TON,TON0,P?{guld:P.sek,brons:b(P.acc,'#ffffff',.1),orange:P.acc,silver:P.mork?'#b9b6cf':b(P.p,P.i,.2),svart:P.mork?b(P.vat,'#000000',.1):b(P.i,'#808080',.12),vit:P.mork?'#dedbd4':b(P.p,P.i,.07),gra:b(P.vat,'#8a8a8a',.35)}:{});SILVER=TON.silver;SVART=TON.svart;VIT=TON.vit;GRA=TON.gra;if(R&&!oppen&&!spelar&&!iListan)slack()}
 let KORN=null;const korn=()=>{if(KORN)return KORN;const n=512,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),I=g.createImageData(n,n);for(let i=0;i<I.data.length;i+=4){for(let k=0;k<3;k++)I.data[i+k]=127.5+(Math.random()+Math.random()+Math.random()-1.5)*85;I.data[i+3]=255}g.putImageData(I,0,0);KORN=new T.CanvasTexture(c);KORN.wrapS=KORN.wrapT=1000;KORN.anisotropy=4;return KORN};
 const KM=.022,KR=.03;
 const farg_=q=>{q.onBeforeCompile=s=>{s.uniforms.korn={value:korn()};s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vK;varying float vKz;').replace('#include <begin_vertex>','#include <begin_vertex>\nvK=position.xy*.92;vKz=abs(normal.z);');

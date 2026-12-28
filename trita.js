@@ -1,0 +1,94 @@
+// Ritar temanas kartbilder. Allt räknas på telefonen ur dina egna rundor.
+const BN = 21, SID = 256, C0 = 40075016.686, rad = Math.PI / 180;
+let R_ = new Map(), MIP = [], NORM = null, P = null, G = new Map();
+const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const upp = s => { const L = []; let i = 0, x = 0, y = 0; const n = () => { let r = 0, h = 0, b; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << h; h += 5 } while (b >= 32); return r & 1 ? ~(r >> 1) : r >> 1 }; while (i < s.length) { y += n(); x += n(); L.push([x / 1e5, y / 1e5]) } return L };
+const REF = .53, mx = l => (l + 180) / 360, my = l => { const s = Math.sin(l * rad); return .5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI) }, breddg = y => Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) / rad;
+function data(L) {
+  const M = new Map(), S = new Map(), N = 2 ** BN; let k = -1, A = null, B = null, nr = 0;
+  const satt = (x, y) => { const q = (y >> 8) * 65536 + (x >> 8); if (q !== k) { k = q; A = M.get(q); if (!A) { A = new Uint16Array(65536); M.set(q, A); S.set(q, new Uint16Array(65536)) } B = S.get(q) } const j = (y & 255) * 256 + (x & 255); if (B[j] !== nr) { B[j] = nr; A[j]++ } };
+  for (const r of L) { nr++; for (const s of r) { const l = upp(s); for (let i = 1; i < l.length; i++) { let x = mx(l[i - 1][0]) * N, y = my(l[i - 1][1]) * N; const u = mx(l[i][0]) * N, v = my(l[i][1]) * N, d = Math.max(Math.abs(u - x), Math.abs(v - y)); if (d > 400) continue; const n = Math.max(1, Math.ceil(d)); for (let j = 0; j <= n; j++) satt(x + (u - x) * j / n | 0, y + (v - y) * j / n | 0) } } }
+  R_ = M; MIP = []; MIP[BN] = M; NORM = null; G.clear()
+}
+function mip(l) { if (MIP[l]) return MIP[l]; const F = mip(l + 1), M = new Map(); for (const [q, A] of F) { const cx = q % 65536, cy = (q - cx) / 65536, nq = (cy >> 1) * 65536 + (cx >> 1); let B = M.get(nq); if (!B) M.set(nq, B = new Uint16Array(65536)); const ox = (cx & 1) * 128, oy = (cy & 1) * 128; for (let y = 0; y < 256; y++)for (let x = 0; x < 256; x++) { const v = A[y * 256 + x]; if (v) { const j = (oy + (y >> 1)) * 256 + ox + (x >> 1); if (v > B[j]) B[j] = v } } } return MIP[l] = M }
+function fonster(l, x0, y0, w, h) { const M = mip(l), ut = new Float32Array(w * h); let nagot = 0; for (let cy = y0 >> 8; cy <= (y0 + h - 1) >> 8; cy++)for (let cx = x0 >> 8; cx <= (x0 + w - 1) >> 8; cx++) { const A = M.get(cy * 65536 + cx); if (!A) continue; const a = Math.max(x0, cx * 256), b = Math.min(x0 + w, cx * 256 + 256), c = Math.max(y0, cy * 256), d = Math.min(y0 + h, cy * 256 + 256); for (let y = c; y < d; y++)for (let x = a, j = (y - cy * 256) * 256 + a - cx * 256, o = (y - y0) * w + a - x0; x < b; x++, j++, o++)if (A[j]) { ut[o] = A[j]; nagot++ } } return nagot ? ut : null }
+// Tre lådor efter varandra blir nästan en mjuk klocka
+function sudd(A, w, h, s) { const r = Math.max(1, Math.round(Math.sqrt(s * s * 4 + 1) / 2 - .5)); let a = A, b = new Float32Array(w * h); for (let v = 0; v < 3; v++) { const k = 1 / (2 * r + 1); for (let y = 0; y < h; y++) { let t = 0; const o = y * w; for (let x = 0; x < Math.min(r, w); x++)t += a[o + x]; for (let x = 0; x < w; x++) { if (x + r < w) t += a[o + x + r]; b[o + x] = t * k; if (x - r >= 0) t -= a[o + x - r] } } const c = v ? a : new Float32Array(w * h); for (let x = 0; x < w; x++) { let t = 0; for (let y = 0; y < Math.min(r, h); y++)t += b[y * w + x]; for (let y = 0; y < h; y++) { if (y + r < h) t += b[(y + r) * w + x]; c[y * w + x] = t * k; if (y - r >= 0) t -= b[(y - r) * w + x] } } a = c } return a }
+const hash = (i, j, s) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296 };
+function brus(x, y, s, o) { let u = 0, t = 0, a = 1; for (let k = 0; k < o; k++) { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); u += a * ((hash(i, j, s + k) * (1 - f) + hash(i + 1, j, s + k) * f) * (1 - g) + (hash(i, j + 1, s + k) * (1 - f) + hash(i + 1, j + 1, s + k) * f) * g); t += a; a *= .55; x *= 2; y *= 2 } return u / t }
+// Hur mycket du varit här, sett på olika avstånd. Ger ett fält på 256 gånger 256 för en kartruta.
+const MIN_S = [1.1, 2.2, 5];
+function falt(z, x, y, S, tak, pot) {
+  const l = Math.min(z + 8, BN), f = 2 ** (z + 8 - l), n = SID / f, m = C0 / 2 ** l * REF, ut = [];
+  const st = S.map((q, i) => Math.max(MIN_S[Math.min(i, 2)], q / m)), pad = Math.min(200, Math.ceil(Math.max(...st) * 2.7) + 2), w = Math.ceil(n) + 2 * pad, x0 = Math.floor(x * n) - pad, y0 = Math.floor(y * n) - pad, A = fonster(l, Math.max(0, x0), Math.max(0, y0), w, w); if (!A) return null;
+  for (let i = 0; i < A.length; i++)if (A[i]) A[i] = Math.min(tak, A[i]) ** pot;
+  S.forEach((q, i) => { const c = st[i] * m / q, B = sudd(A, w, w, st[i]), k = 2 ** (l - BN) * c ** 1.5, o = new Float32Array(SID * SID); for (let v = 0; v < SID; v++) { const Y = pad + (v + .5) / f - .5 + (y * n - Math.floor(y * n)), j = Math.floor(Y), g = Y - j; for (let u = 0; u < SID; u++) { const X = pad + (u + .5) / f - .5 + (x * n - Math.floor(x * n)), a = Math.floor(X), h = X - a, p = j * w + a; o[v * SID + u] = k * ((B[p] * (1 - h) + B[p + 1] * h) * (1 - g) + (B[p + w] * (1 - h) + B[p + w + 1] * h) * g) } } ut.push(o) });
+  // Själva linjen, minst en punkt bred
+  const K = new Float32Array(SID * SID); for (let v = 0; v < SID; v++)for (let u = 0; u < SID; u++)K[v * SID + u] = A[(pad + Math.floor(v / f)) * w + pad + Math.floor(u / f)]; ut.push(K); return ut
+}
+const SG = [50, 340], SJ = [60, 200, 500], VJ = [1, 2.2, 3.5];
+function norm() { if (NORM) return NORM; let b = null, bs = 0; for (const [q, A] of mip(19)) { let s = 0; for (let i = 0; i < 65536; i += 3)s += A[i]; if (s > bs) { bs = s; b = q } } NORM = { g: 1, n: 1, j: 1 }; if (!b) return NORM; const x = b % 65536, y = (b - x) / 65536, pc = (A, p) => { const S = Float32Array.from(A).sort(); return S[Math.floor(S.length * p)] || 1 }, F = falt(11, x, y, SG, 8, 1), J = falt(11, x, y, SJ, 9, .7); NORM.g = pc(F[0], .985); NORM.n = pc(F[1], .95); const I = J[0].map((v, i) => v * VJ[0] + J[1][i] * VJ[1] + J[2][i] * VJ[2]); NORM.j = pc(I, .975); return NORM }
+const BY = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21].map(v => v / 64);
+function minnas(k, f) { if (G.has(k)) return G.get(k); const v = f(); G.set(k, v); if (G.size > 40) G.delete(G.keys().next().value); return v }
+function glod(z, x, y, over) {
+  const F = minnas('g' + z + '/' + x + '/' + y, () => falt(z, x, y, SG, 8, 1)), N = norm(), o = new Uint8ClampedArray(SID * SID * 4), gl = hx(P.gl), ac = hx(P.acc), lj = hx(P.mork ? P.r : P.i), mi = hx(P.mork ? P.pk[2] : P.sek), skal = 2 ** z * SID, m = C0 / skal * REF, bs = Math.max(650, m * 60) / m;
+  for (let v = 0, q = 0; v < SID; v++)for (let u = 0; u < SID; u++, q++) {
+    const b = BY[(v & 7) * 8 + (u & 7)], r = hash(x * SID + u, y * SID + v, 1), g = F ? Math.min(1.3, F[0][q] / N.g) : 0, n = F ? Math.min(1, F[1][q] / N.n) : 0; let c = null;
+    if (!over) { const t = brus((x * SID + u) / bs, (y * SID + v) / bs, 3, 3), d = .035 + .10 * t + .42 * n ** .8; if (d > (b * .85 + r * .15) * .98 + .01) c = gl; if (n > .3 && n * .12 * t > (b * .5 + r * .5)) c = mi }
+    else if (F) { if (Math.min(1, (z > 13 ? (g * .62) ** 1.6 : g ** 1.25 * .95)) > (b * .75 + r * .25) * .98 + .01) c = ac; const k = z > 12 ? 0 : Math.min(1, F[2][q] / 5) * Math.min(1, g); if (k > .3 && k > (b * .8 + r * .2)) c = lj }
+    if (c) { const j = q * 4; o[j] = c[0]; o[j + 1] = c[1]; o[j + 2] = c[2]; o[j + 3] = 255 }
+  } return o
+}
+function jord(z, x, y) {
+  const F = falt(z, x, y, SJ, 9, .7), N = norm(), o = new Uint8ClampedArray(SID * SID * 4), pa = hx(P.p), sk = P.sk.map(hx), GR = [.17, .27, .38, .47, .56, .72, .84, .97], m = C0 / (2 ** z * SID) * REF, a = Math.max(440, m * 26) / m, b = Math.max(60, m * 5) / m;
+  for (let v = 0, q = 0; v < SID; v++)for (let u = 0; u < SID; u++, q++) {
+    const X = x * SID + u, Y = y * SID + v, r = hash(X, Y, 1), I = F ? Math.min(1.1, (F[0][q] * VJ[0] + F[1][q] * VJ[1] + F[2][q] * VJ[2]) / N.j) ** .62 : 0, k = Math.min(1, I * 4), t = I + (k ? ((brus(X / a, Y / a, 3, 4) - .5) * .75 + (brus(X / b, Y / b, 11, 2) - .5) * .3) * k : 0) + (r - .5) * .14; let c = pa;
+    for (let i = 7; i >= 0; i--)if (t > GR[i]) { c = sk[i]; break } if (t < .33 && (u + v & 1)) c = pa; const s = (r > .972 && t > .4) ? 1 : 0, g = .94 + .12 * hash(X, Y, 5), j = q * 4; o[j] = s ? pa[0] : c[0] * g; o[j + 1] = s ? pa[1] : c[1] * g; o[j + 2] = s ? pa[2] : c[2] * g; o[j + 3] = 255
+  } return o
+}
+// Avstånd till närmaste punkt, exakt, i två svep
+function edt(A, w, h, krav) { const I = 1e9, D = new Float32Array(w * h), n = Math.max(w, h), f = new Float32Array(n), v = new Int32Array(n), z = new Float32Array(n + 1); for (let i = 0; i < D.length; i++)D[i] = A && A[i] >= krav ? 0 : I; const en = (o, s, N) => { for (let q = 0; q < N; q++)f[q] = D[o + q * s]; let k = 0; v[0] = 0; z[0] = -I; z[1] = I; for (let q = 1; q < N; q++) { let s_; do { const p = v[k]; s_ = ((f[q] + q * q) - (f[p] + p * p)) / (2 * q - 2 * p) } while (s_ <= z[k] && --k >= 0); k++; v[k] = q; z[k] = s_; z[k + 1] = I } k = 0; for (let q = 0; q < N; q++) { while (z[k + 1] < q) k++; const p = v[k]; D[o + q * s] = (q - p) * (q - p) + f[p] } }; for (let x = 0; x < w; x++)en(x, w, h); for (let y = 0; y < h; y++)en(y * w, 1, w); for (let i = 0; i < D.length; i++)D[i] = Math.sqrt(Math.min(D[i], 1e8)); return D }
+function ringar(z, x, y) {
+  const l = Math.min(z + 8, BN), f = 2 ** (z + 8 - l), n = SID / f, pad = Math.ceil(110 / Math.sqrt(f)), w = Math.ceil(n) + 2 * pad, A = fonster(l, Math.max(0, Math.floor(x * n) - pad), Math.max(0, Math.floor(y * n) - pad), w, w), m = C0 / (2 ** z * SID) * REF;
+  // Allt i bildpunkter för en bild på 1024: en ruta i fältet är fyra
+  let D = null; if (A) { D = new Float32Array(w * w).fill(1e9); for (const [k, r] of [[1, 15], [3, 26], [8, 46], [20, 75]]) { const E = edt(A, w, w, k), R = Math.min(k === 1 ? 26 : 40 + k, Math.max(3 + Math.log2(k), r / m * 4 * (m < 5 ? .55 + .09 * m : 1))); for (let i = 0; i < D.length; i++) { const d = E[i] * f * 4 - R; if (d < D[i]) D[i] = d } } }
+  const S = 1024, o = new Uint8ClampedArray(S * S * 4), pa = hx(P.p), gr = hx(P.ri[0]), li = hx(P.ri[1]), mj = hx(P.ri[2]), d = P.mork, tak = pad * f * 4 - 30, H = SID + 2, U = new Float32Array(H * H), V = new Float32Array(H * H), W = new Float32Array(H * H), a = Math.max(1700, m * 180) / m, b = Math.max(200, m * 18) / m;
+  const las = (X, Y) => { const i = Math.max(0, Math.min(w - 2, Math.floor(X))), j = Math.max(0, Math.min(w - 2, Math.floor(Y))), g = Math.max(0, Math.min(1, X - i)), h = Math.max(0, Math.min(1, Y - j)), p = j * w + i; return (D[p] * (1 - g) + D[p + 1] * g) * (1 - h) + (D[p + w] * (1 - g) + D[p + w + 1] * g) * h };
+  for (let v = 0; v < H; v++)for (let u = 0; u < H; u++) { const q = v * H + u, X = x * SID + u - 1, Y = y * SID + v - 1, e = D ? Math.min(tak, las(pad + (u - .5) / f - .5, pad + (v - .5) / f - .5)) : tak, r = brus(X / a, Y / a, 5, 3) - .5, yt = Math.max(0, e - 5), dd = yt * (1 + .35 * r) + r * 22 * Math.min(1, yt / 60); U[q] = Math.sqrt(Math.max(0, dd) * 1.1 + 30); V[q] = e + (brus(X / 9, Y / 9, 6, 2) - .5) * 6; W[q] = (brus(X / b, Y / b, 8, 3) * 150 + e * 1.3) / 7 }
+  for (let v = 0, q = 0; v < S; v++) { const Y = (v + .5) / 4 + .5, j = Math.floor(Y), h = Y - j; for (let u = 0; u < S; u++, q += 4) { const X = (u + .5) / 4 + .5, i = Math.floor(X), g = X - i, p = j * H + i, L = M => (M[p] * (1 - g) + M[p + 1] * g) * (1 - h) + (M[p + H] * (1 - g) + M[p + H + 1] * g) * h, gd = M => Math.hypot(M[p + 1] - M[p], M[p + H] - M[p]) / 4 + 1e-4, e = L(V); let c0, c1, c2;
+    const rand = Math.max(0, Math.min(1, .5 - e)), uL = L(U), av = Math.max(0, Math.min(1, e / 260)), bort = Math.max(0, Math.min(1, (tak - 8 - e) / 60)); let s = uL + .5; s = Math.abs(s - Math.floor(s) - .5); const ln = Math.max(0, Math.min(1, 1.1 - s / gd(U))) * (.9 - .55 * av) * bort, mk = Math.exp(-Math.max(0, e) / 70) * (d ? .85 : .5);
+    c0 = pa[0] + (mj[0] - pa[0]) * mk; c1 = pa[1] + (mj[1] - pa[1]) * mk; c2 = pa[2] + (mj[2] - pa[2]) * mk; c0 += (li[0] - c0) * ln; c1 += (li[1] - c1) * ln; c2 += (li[2] - c2) * ln;
+    const vk = Math.max(0, Math.min(1, 4 - e)); if (vk && !d) { c0 += (pa[0] - c0) * vk; c1 += (pa[1] - c1) * vk; c2 += (pa[2] - c2) * vk }
+    if (rand) { const wL = L(W); let t = wL + .5; t = Math.abs(t - Math.floor(t) - .5); const vn = Math.max(0, Math.min(1, 1.05 - t / gd(W))) * (d ? .4 : .62); let a0 = gr[0], a1 = gr[1], a2 = gr[2]; a0 += (pa[0] - a0) * vn; a1 += (pa[1] - a1) * vn; a2 += (pa[2] - a2) * vn; c0 += (a0 - c0) * rand; c1 += (a1 - c1) * rand; c2 += (a2 - c2) * rand }
+    o[q] = c0; o[q + 1] = c1; o[q + 2] = c2; o[q + 3] = 255 } }
+  return o
+}
+// ---- Rutor: en ruta är en sjättedels grad i kartans eget nät, delad i sexton
+let OPP = null;
+function oppna() { const A = new Set(), S = new Map(); for (const [q, B] of mip(17)) { const cx = q % 65536, cy = (q - cx) / 65536; for (let i = 0; i < 65536; i++)if (B[i]) { const x = cx * 256 + (i & 255), y = cy * 256 + (i >> 8); A.add(y * 131072 + x); const k = (y >> 2) * 32768 + (x >> 2), s = S.get(k) || [0, 0]; s[0]++; s[1] = Math.max(s[1], B[i]); S.set(k, s) } } for (const [k, s] of S) if (s[0] >= 7 || s[1] >= 6) { const x = k % 32768, y = (k - x) / 32768; for (let j = 0; j < 16; j++)A.add((y * 4 + (j >> 2)) * 131072 + x * 4 + (j & 3)) } OPP = { A, S }; return OPP }
+const gX = x => +(x / 131072 * 360 - 180).toFixed(6), gY = y => +breddg(y / 131072).toFixed(6);
+// Pappret som ligger över allt du inte öppnat: hela världen med hål
+function papper() {
+  const { A } = oppna(), N = new Map(), k = (x, y) => y * 131073 + x, lagg = (a, b, c, d) => { const q = k(a, b), l = N.get(q); l ? l.push([c, d]) : N.set(q, [[c, d]]) };
+  for (const q of A) { const x = q % 131072, y = (q - x) / 131072; if (!A.has(q - 131072)) lagg(x, y, x + 1, y); if (!A.has(q + 1)) lagg(x + 1, y, x + 1, y + 1); if (!A.has(q + 131072)) lagg(x + 1, y + 1, x, y + 1); if (!A.has(q - 1)) lagg(x, y + 1, x, y) }
+  const hal = [], oar = []; while (N.size) { const [s] = N.keys(); let x = s % 131073, y = (s - x) / 131073, dx = 0, dy = 0; const L = [[x, y]]; for (let v = 0; v < 2e5; v++) { const q = k(x, y), l = N.get(q); if (!l) break; let j = 0; if (l.length > 1) j = l.findIndex(([a, b]) => (a - x) === -dy && (b - y) === dx); if (j < 0) j = 0; const [a, b] = l.splice(j, 1)[0]; if (!l.length) N.delete(q); if (a - x === dx && b - y === dy) L.pop(); dx = a - x; dy = b - y; x = a; y = b; L.push([x, y]) } let ar = 0; for (let i = 1; i < L.length; i++)ar += L[i - 1][0] * L[i][1] - L[i][0] * L[i - 1][1]; const R = L.map(([a, b]) => [gX(a), gY(b)]); if (R.length > 3) (ar > 0 ? hal : oar).push(R) }
+  const V = [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]]; return { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [V, ...hal] } }, ...oar.map(r => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [r] } }))] }
+}
+const DV = '1', bas_ = location.href.split('/').slice(0, -1).join('/') + '/';
+async function dfil(p) { const u = new URL('d/' + p + '?d=' + DV, bas_).href, c = self.caches ? await caches.open('data').catch(() => null) : null; let r = c && await c.match(u); if (!r) { r = await fetch(u); if (!r.ok) throw r.status; if (c) c.put(u, r.clone()).catch(() => { }) } let a = await r.json(); if (self.caches && /^\d/.test(p)) try { const e = await (await caches.open('egna')).match(new URL('egna/' + p, bas_).href); if (e) a = a.concat(await e.json()) } catch { } return a }
+// Kvarteren finns inte i kartdatan. De är hålen mellan gatorna och hittas genom att gå runt varje hål.
+async function kvarter(kk) {
+  const { S } = OPP || oppna(); let W; try { W = await dfil(kk + '.json') } catch { return [] } const id = new Map(), X = [], Y = [], ut = [], K = new Map(), nod = (x, y) => { const k = x * 2e8 + y; let i = id.get(k); if (i === undefined) { i = X.length; id.set(k, i); X.push(x / 1e6); Y.push(y / 1e6); ut.push([]) } return i };
+  for (const w of W) { let x = w[2], y = w[3], a = nod(x, y); for (let i = 4; i < w.length - 1; i += 2) { x += w[i]; y += w[i + 1]; const b = nod(x, y); if (a !== b) { const k = Math.min(a, b) * 1e7 + Math.max(a, b); if (!K.has(k)) { K.set(k, w[1]); ut[a].push(b); ut[b].push(a) } a = b } } }
+  const kx = Math.cos((+kk.split('_')[0] * .05 + .025) * rad), PL = new Map(); ut.forEach((l, i) => { l.sort((a, b) => Math.atan2(Y[a] - Y[i], (X[a] - X[i]) * kx) - Math.atan2(Y[b] - Y[i], (X[b] - X[i]) * kx)); l.forEach((b, j) => PL.set(i * 1e7 + b, j)) });
+  const sett = new Set(), F = []; for (let a = 0; a < ut.length; a++)for (const b of ut[a]) { if (sett.has(a * 1e7 + b)) continue; const R = []; let u = a, v = b, nat = 0; for (let n = 0; n < 4000; n++) { sett.add(u * 1e7 + v); R.push(u); if (K.get(Math.min(u, v) * 1e7 + Math.max(u, v)) & 320) nat++; const l = ut[v], w = l[(PL.get(v * 1e7 + u) - 1 + l.length) % l.length]; u = v; v = w; if (u === a && v === b) break } if (R.length < 3) continue; let ar = 0, sx = 0, sy = 0; for (let i = 0; i < R.length; i++) { const p = R[i], q = R[(i + 1) % R.length]; ar += X[p] * Y[q] - X[q] * Y[p]; sx += X[p]; sy += Y[p] } ar *= .5 * kx * 111320 * 111320; if (ar < 40 || ar > 6e5) continue; const cx = sx / R.length, cy = sy / R.length; let med = false; for (let i = 0; i < R.length && !med; i += 3)med = S.has(Math.floor(my(Y[R[i]]) * 32768) * 32768 + Math.floor(mx(X[R[i]]) * 32768)); if (!med) continue;
+    const gx = Math.round(cx * 2e4), gy = Math.round(cy * 4e4), h = hash(gx, gy, 3), c = nat / R.length > .55 ? 8 + Math.floor(h * 3) : Math.max(0, Math.min(7, Math.round((brus(cx * 57000 / 1300, cy * 111000 / 1300, 4, 3) - .22) / .56 * 7 + (h - .5) * 3))); F.push([c, R.map(i => [X[i], Y[i]]).concat([[X[R[0]], Y[R[0]]]])]) }
+  return F
+}
+onmessage = async ({ data: o }) => {
+  if (o.t === 'data') { data(o.L); postMessage({ id: o.id }); return } if (o.t === 'farg') { P = o.P; return } if (o.t === 'inget') return;
+  try {
+    if (o.t === 'ruta') { const n = o.k === 'ringar' ? 1024 : 256, D = o.k === 'jord' ? jord(o.z, o.x, o.y) : o.k === 'ringar' ? ringar(o.z, o.x, o.y) : glod(o.z, o.x, o.y, o.k === 'glod1'), b = await createImageBitmap(new ImageData(D, n, n)); postMessage({ id: o.id, b }, [b]); return }
+    if (o.t === 'papper') { postMessage({ id: o.id, b: papper() }); return } if (o.t === 'kvarter') { postMessage({ id: o.id, b: await kvarter(o.k) }); return }
+  } catch (e) { postMessage({ id: o.id, fel: '' + (e && e.stack || e) }) }
+};

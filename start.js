@@ -3,7 +3,7 @@
 (() => {
   const e = document.getElementById('splash'), l = e.querySelector('.strack'); let klar = false, mal = .3, p = 0, fore = 0;
   // Appens egen bakgrund kommer fram först när startskärmen är borta
-  const ljust = () => { const h = document.documentElement; h.classList.remove('startar'); h.style.background = ''; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = matchMedia('(prefers-color-scheme:dark)').matches ? '#17191a' : '#f8f6f0' };
+  const ljust = () => { const h = document.documentElement; h.classList.remove('startar'); h.style.background = ''; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = typeof Tema !== 'undefined' && Tema.nu ? Tema.nu.P.p : matchMedia('(prefers-color-scheme:dark)').matches ? '#17191a' : '#f8f6f0' };
   window.startSteg = x => { mal = Math.max(mal, x) }; window.startKlar = () => { };
   // Som app fyller den hela glaset, så att RUN ligger exakt där startbilden har det
   const hem = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
