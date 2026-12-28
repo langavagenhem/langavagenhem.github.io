@@ -42,12 +42,18 @@ function himmel(n,t,cy=-t*.27){n=Math.max(3,Math.min(9,n));const N=240,K=[],ring
 const blad=(P)=>vinkel(P,HUB-.01,RI);
 // Jordklotets längdgrader: ju längre bort, desto fler. Spåren löper ihop i polerna.
 function glob(n){const Ys=Array.from({length:97},(_,i)=>-MA*Math.cos(i/96*PI)),E=.962,K=[],rad__=(f,z)=>K.push(Ys.map(y=>{const X=Math.sqrt(Math.max(0,MA*MA-y*y));return[X*f,y,z(X)]}));
- for(let i=0;i<n;i++){const a=-PI/2+PI*(i+.1)/n,b=-PI/2+PI*(i+.9)/n,A=Math.sin(a),C_=Math.sin(b);for(const u of US)rad__((A+C_)/2+(C_-A)/2*u,X=>H-djupt(X*(C_-A)/2)*fras(Math.abs(u)))}
+ for(let i=0;i<n;i++){const a=-PI/2+PI*(i+.035)/n,b=-PI/2+PI*(i+.965)/n,A=Math.sin(a),C_=Math.sin(b);for(const u of US)rad__((A+C_)/2+(C_-A)/2*u,X=>H-djupt(X*(C_-A)/2)*fras(Math.abs(u)))}
  return[yta(K),ringar([[0,0,E,H],[0,0,MA,H]],192)]}
-// Kvarter: plana block med gatorna som fräta spår emellan
-function kvarter(n){const h=2*RI/n,w=Math.min(.04,h*.13),L=[];for(let i=0;i<=n;i++){const c=-RI+h*i;if(i){const N=i===1||i===n?48:12;for(let k=1;k<N;k++)L.push([c-h+w+(h-2*w)*k/N,0])}for(const u of US)if((i||u>=0)&&(i<n||u<=0))L.push([c+w*u,i&&i<n?fras(Math.abs(u)):0])}const g=djupt(w);return yta(L.map(([x,a])=>{const Y=Math.sqrt(Math.max(0,RI*RI-x*x));return L.map(([y])=>{const v=Math.max(-Y,Math.min(Y,y)),k=Math.round((v+RI)/h),b=k>0&&k<n?fras(Math.min(1,Math.abs(v+RI-k*h)/w)):0;return[x,v,H-g*Math.max(a,b)]})}))}
-// Löparbana: ett varv per gång du sprungit rundan, runt en slät innerplan
-function bana(n){const a=.27,d0=.35,d1=MA-a,N=240,r=(d,v)=>{const s=Math.abs(Math.sin(v)),c=Math.abs(Math.cos(v));return s*a<=d*c||s<1e-6?a*c+Math.sqrt(Math.max(0,d*d-a*a*s*s)):d/s},ring=(d,z)=>Array.from({length:N+1},(_,i)=>{const v=i/N*2*PI,q=d===0?0:d>1?.962:r(d,v);return[q*Math.cos(v),q*Math.sin(v),z]}),b=(d1-d0)/n,w=b*.41,g=djupt(w),K=[ring(0,H)];for(let i=0;i<n;i++)for(const u of US)K.push(ring(d0+b*(i+.5)+w*u,H-g*fras(Math.abs(u))));K.push(ring(2,H));return[yta(K)]}
+// En yta där höjden räknas ut i varje punkt, med normalen direkt ur formeln. d är hur djupt det är, 0 till 1.
+function falt(d,g,nr=56,nt=720){const r0=HUB-.004,r1=RI,z=(x,y)=>H-g*d(x,y),e=.0012,V=[],p=[],q=[];for(let i=0;i<=nr;i++){const r=r0+(r1-r0)*i/nr,L=[];for(let k=0;k<nt;k++){const v=k/nt*2*PI,x=r*Math.sin(v),y=r*Math.cos(v),a=-(z(x+e,y)-z(x-e,y))/(2*e),b=-(z(x,y+e)-z(x,y-e))/(2*e),l=Math.hypot(a,b,1);L.push([x,y,z(x,y),a/l,b/l,1/l])}V.push(L)}
+ const t=v=>{p.push(v[0],v[1],v[2]);q.push(v[3],v[4],v[5])};for(let i=0;i<nr;i++)for(let k=0;k<nt;k++){const w=(k+1)%nt,A=V[i][k],B_=V[i+1][k],C_=V[i+1][w],E=V[i][w];t(A);t(C_);t(B_);t(A);t(E);t(C_)}p.norm=q;p.skugga=true;return p}
+// Stadsplan: ringgator runt mitten och gator rakt ut, med plana kvarter emellan. Yttersta ringen har dubbelt så många.
+function kvarter(n){const w=.034,m=n*3,h=(RI-HUB)/2,s=q=>q<1?(1+Math.cos(q*PI))/2:0,P=2*PI/m;return falt((x,y)=>{const r=Math.hypot(x,y),v=Math.atan2(x,y),q=(r-HUB)/h,a=s(Math.abs(q-Math.round(q))*h/w),p=q>1?P/2:P,u=((v/p%1)+1.5)%1-.5,b=s(Math.abs(u)*p*r/w);return a+b-a*b},.04,84,m*2*Math.ceil(1000/(m*2)))}
+// Samma runda om och om igen: en räffla per gång, alla lika långa och alla ett stycke runt mitten
+function varven(n){const b=2*PI/n,al=Math.min(b*.462,.17),K=[],M=30,rad__=(v,q)=>K.push(Array.from({length:M+1},(_,k)=>{const f=k/M,r=HUB-.004+(RI-HUB+.004)*f,s=v+1.05*f,lut=1.05*r/(RI-HUB),z=H-djupt(al*r/Math.hypot(1,lut)*1.5)*fras(q);return[r*Math.sin(s),r*Math.cos(s),z]}));
+ for(let i=0;i<n;i++){const c=b*i;if(b/2-al>.03)for(let k=1;k<8;k++)rad__(c-b/2+(b/2-al)*k/8,1);for(const u of US)rad__(c+al*u,Math.abs(u));if(b/2-al>.03)for(let k=1;k<8;k++)rad__(c+al+(b/2-al)*k/8,1)}K.push(K[0]);return yta(K)}
+// Höjdkurvor: ett steg per femtio meter, i en backe som inte är jämn
+function kurvor(n){const N=300,K=[],vag=v=>.55*Math.sin(2*v+.5)+.3*Math.sin(3*v+2.1)+.15*Math.sin(5*v),ring=(u,z)=>Array.from({length:N+1},(_,k)=>{const v=k/N*2*PI,q=RI+(HUB-RI)*(u+.24*Math.sin(PI*u)*vag(v));return[q*Math.sin(v),q*Math.cos(v),z]}),g=Math.min(D*.92,(RI-HUB)/n*.95);for(let i=0;i<n;i++)for(let k=0;k<=16;k++){const v=k/16;K.push(ring((i+v)/n,H-g*Math.cos(v*PI/2)))}return yta(K)}
 // Varje form räknar ut sig själv från talet. Svaret är ytor, textens plats och höjd.
 const FORM={
  varv(n){const e=[25,50,100,200,250,500,1000].find(e=>n/e<=26)||2000,m=Math.max(4,Math.round(n/e)),L=[],a=RI,d=(a-HUB+.004)/m,g=Math.min(D*.92,d*1.2);for(let i=0;i<m;i++){if(!i)L.push([0,0,a,TOPP]);L.push([0,0,a-d*(i+.5),TOPP-g],[0,0,a-d*(i+1),TOPP])}return{y:[...amne(),ringar(L,240),...mitt()],t:[0,0,H]}},
@@ -58,10 +64,10 @@ const FORM={
  timme(km){return{y:[...amne(),...spar(jamna(km),radie(km),{}),...slat(-1)],t:[0,-.42,H]}},
  rader(n){return{y:[...amne(),...spar(jamna(n),radie(n),{nav:true,vrid:([x,y,z])=>[y,-x,z]})],t:[0,0,H]}},
  veckor(n){return{y:[...amne(),...spar(jamna(n),radie(n),{nav:true})],t:[0,0,H]}},
- hojd(n){return himmel(n,1,0)},
+ hojd(n){return{y:[...amne(),kurvor(n),...mitt()],t:[0,0,H]}},
  bort(n){return{y:[...amne(),...glob(n),...mitt()],t:[0,0,H]}},
  gator(n){return{y:[...amne(),kvarter(n),...mitt()],t:[0,0,H]}},
- varje(n){return{y:[...amne(),...bana(n)],t:[0,0,H]}},
+ varje(n){return{y:[...amne(),varven(n),...mitt()],t:[0,0,H]}},
  vecka(U){const n=Math.max(2,Math.min(14,Math.round(U.reduce((a,b)=>a+b,0)/7))),b=360/7,p=(b-6)/n,al=rad(p*.455),K=[],rad__=(v,q)=>{const z=r=>H-djupt(al*r)*fras(q);K.push([[v,0,H],[v,HUB,H],...[0,.25,.5,.75,1].map(t=>[v,HUB+(MA-HUB)*t,z(HUB+(MA-HUB)*t)]),[v,MA,H],[v,.962,H]])};
   for(let i=0;i<7;i++){const v0=(i-.5)*b+3;for(let j=0;j<=5;j++)rad__(rad(v0-6+6*j/5+p*.045),1);for(let k=0;k<n;k++){const c=rad(v0+p*(k+.5));for(const u of tvarsNog(al*MA))rad__(c+al*u,Math.abs(u))}}
   K.push(K[0].map(([v,r,q])=>[v+2*PI,r,q]));return{y:[...amne(),yta(K.map(L=>L.map(([v,r,q])=>[r*Math.sin(v),r*Math.cos(v),q])))],t:[0,0,H]}},
@@ -97,7 +103,7 @@ function skiva(Q,z0,z1,b){const h=new T.Shape();Q.forEach(([x,y],i)=>i?h.lineTo(
 // Lodräta räfflor med exakt samma delning, avslutade precis vid kustlinjen
 function rafflor(Q,topp,z0,z1){const N=52,q=10,h=2*RI/N,ut=[];let K=[],forr=-1;const klar=()=>{for(const k of K)if(k.length>1)ut.push(yta(k));K=[]};for(let i=0;i<=N*q;i++){const x=-RI+h*i/q+(i%q?0:1e-6),Y=[];for(let j=0;j<Q.length;j++){const a=Q[j],b=Q[(j+1)%Q.length];if(a[0]<=x!==b[0]<=x)Y.push(a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]))}Y.sort((a,b)=>a-b);const S=[];for(let j=0;j+1<Y.length;j+=2){const lo=Y[j]+.006,hi=Math.min(topp,Y[j+1]-.006);if(hi-lo>.012)S.push([lo,hi])}
   if(S.length!==forr){klar();K=S.map(()=>[]);forr=S.length}const u=(i%q)/q,z=z0+(z1-z0)*Math.pow(Math.sin(u*PI),.55),e=.010;S.forEach(([lo,hi],j)=>{const m=K[j],f=m.at(-1);if(f&&(Math.abs(f[0][1]-lo)>.2||Math.abs(f.at(-1)[1]-hi)>.2)){ut.push(...(m.length>1?[yta(m)]:[]));K[j]=[]}const a=lo+e,b=Math.max(a,hi-e);K[j].push([[x,lo,z0-.05],[x,lo,Math.max(z0-.04,z-e)],...Array.from({length:17},(_,k)=>{const y=a+(b-a)*(1-Math.cos(k/16*PI))/2;return[x,y,z]}),[x,hi,Math.max(z0-.04,z-e)],[x,hi,z0-.05]])})}klar();return ut}
-function geometri(ytor){const G=[];for(const p of ytor){const g=new T.BufferGeometry();if(p.norm){g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(p.norm,3));g.userData.kant=true;G.push(g);continue}g.setAttribute('position',new T.Float32BufferAttribute(p,3));G.push(toCreasedNormals(g,.42))}return G}
+function geometri(ytor){const G=[];for(const p of ytor){const g=new T.BufferGeometry();if(p.norm){g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(p.norm,3));g.userData.kant=!p.skugga;G.push(g);continue}g.setAttribute('position',new T.Float32BufferAttribute(p,3));G.push(toCreasedNormals(g,.42))}return G}
 const bak=()=>{const p=ringar([[0,0,1,C],[0,0,1-C,0],[0,0,.955,0],[0,0,.945,.007],[0,0,0,.007]]);for(let i=0;i<p.length;i+=9)for(let k=0;k<3;k++){const t=p[i+3+k];p[i+3+k]=p[i+6+k];p[i+6+k]=t}return p};
 
 export const TON={guld:'#dcae5c',silver:'#c6cad0',brons:'#b06f48',svart:'#3b3d42',vit:'#dedbd4',orange:'#ff5a1e',gra:'#6b6b6c'};
