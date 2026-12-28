@@ -12,8 +12,8 @@
   const rita = t => {
     const d = Math.min(50, fore ? t - fore : 16); fore = t;
     // Mot målet i mjuk fart, och sakta vidare medan det väntar så att det aldrig står still
-    p = klar ? Math.min(1, p + d * Math.max(.0016, (1 - p) * .007)) : p < mal ? Math.min(mal, p + d * Math.max(.0003, (mal - p) * .005)) : Math.min(.96, p + d * .00004);
-    l.style.transform = `scaleX(${p.toFixed(4)})`; if (p >= 1) return void setTimeout(ut, 60); requestAnimationFrame(rita)
+    p = klar ? Math.min(1, p + d * Math.max(.003, (1 - p) * .02)) : p < mal ? Math.min(mal, p + d * Math.max(.0003, (mal - p) * .005)) : Math.min(.96, p + d * .00004);
+    l.style.transform = `scaleX(${p.toFixed(4)})`; if (p >= 1) return void ut(); requestAnimationFrame(rita)
   };
   requestAnimationFrame(rita);
   window.startKlar = direkt => { if (klar === 2) return; if (direkt) { klar = 2; p = 1; ljust(); document.body.classList.add('oppen'); e.remove(); return } klar = true };

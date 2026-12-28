@@ -1,5 +1,5 @@
 // Håller appen startklar utan nät. En ny version hämtas alltid hel innan den tas i bruk.
-const FORE = 'app-';
+const FORE = 'app-'; let senaste = null;
 const versioner = async () => { const L = []; for (const k of await caches.keys()) if (k.startsWith(FORE) && await (await caches.open(k)).match('_klar')) L.push(+k.slice(FORE.length)); return L.sort((a, b) => b - a) };
 async function hamta(v) {
   if ((await versioner()).includes(v)) return true;
@@ -7,8 +7,8 @@ async function hamta(v) {
   if (!r.ok || !html.includes('app.js?v=' + v + '"')) return false;
   const L = [...html.matchAll(/(?:src|href)="([^"#:]+)"/g)].map(m => m[1]).concat('worker.js?v=' + v, 'vader.js?v=' + v, 'ort.js?v=' + v, 'medalj.js?v=' + v, 'lib/three.js?v=0.187.0', 'lib/bokstav.js?v=1'), c = await caches.open(FORE + v);
   await Promise.all([...new Set(L)].map(async u => { const gammal = /^(lib|icon)/.test(u) && await caches.match(u), q = gammal || await fetch(u, { cache: 'no-cache' }); if (!q.ok) throw u; await c.put(u, q) }));
-  await c.put('./', new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } })); await c.put('_klar', new Response('1'));
-  for (const k of await caches.keys()) if (k.startsWith(FORE) && +k.slice(FORE.length) < v) await caches.delete(k);
+  await c.put('./', new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } })); await c.put('_klar', new Response('1')); senaste = null;
+  for (const k of await caches.keys()) if (k.startsWith(FORE) && +k.slice(FORE.length) < v) await caches.delete(k); senaste = null;
   return true
 }
 oninstall = () => skipWaiting();
@@ -20,5 +20,5 @@ onfetch = e => {
     if (!/\/(index\.html)?$/.test(u.pathname)) return;
     e.respondWith((async () => { const [n] = await versioner(), sparad = async () => n && (await caches.open(FORE + n)).match('./'); if (n && !(parseInt(u.searchParams.get('v')) > n)) return sparad(); try { return await fetch(e.request) } catch (x) { return await sparad() || Response.error() } })()); return
   }
-  if (/\.(js|css|png|json)$/.test(u.pathname) && !u.pathname.includes('/d/') && !u.pathname.endsWith('sw.js')) e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)))
+  if (/\.(js|css|png|json)$/.test(u.pathname) && !u.pathname.includes('/d/') && !u.pathname.endsWith('sw.js')) e.respondWith((async () => { const [n] = await (senaste ||= versioner()), r = n && await (await caches.open(FORE + n)).match(e.request); return r || await caches.match(e.request) || fetch(e.request) })())
 };
