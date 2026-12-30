@@ -1,5 +1,5 @@
 {
-const V='174',$=i=>document.getElementById(i),B=document.body.classList;
+const V='175',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 const db=new Promise(ok=>{try{const q=indexedDB.open('run',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)}catch{ok(null)}});
 const las_=async k=>{const d=await db;if(!d)return;return new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})},skriv_=async(k,v)=>{const d=await db;if(!d)return false;return new Promise(ok=>{try{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>ok(true);t.onerror=t.onabort=()=>ok(false)}catch{ok(false)}})};
@@ -565,6 +565,8 @@ const tunna=(L,n)=>L.length<=n?L:Array.from({length:n},(_,i)=>L[Math.round(i*(L.
 const nattkl=s=>{const d=new Date(borjan(s));return(d.getHours()*60+d.getMinutes()+1200)%1440},MATT={'Längst':s=>s.km,Tidigast:s=>-nattkl(s),Senast:nattkl,Kallast:s=>s.v?-s.v[0]:null,Varmast:s=>s.v?s.v[0]:null,'Blötast':s=>s.v?s.v[1]*s.s/3600:null,'Blåsigast':s=>s.v?s.v[3]:null};for(const[n,D]of STRK)MATT[n]=s=>{const x=pb(s,D);return x?-x:null};
 // Alla rundor där du springer mest, ovanpå varandra
 function rundhog(L){const K=L.filter(s=>s.l&&s.l.length>1),G=new Map();for(const s of K){const k=Math.round(s.l[0][0]/.12)+'_'+Math.round(s.l[0][1]/.06);G.set(k,(G.get(k)||[]).concat(s))}const M=[...G.values()].sort((a,b)=>b.length-a.length)[0];if(!M)return[];const c=M[M.length>>1].l[0],k=Math.cos(c[1]*Math.PI/180);return K.filter(s=>dist(s.l[0],c)<9).slice(0,600).map(s=>tunna(s.l,70).map(p=>[p[0]*k,p[1]]))}
+// Metallen visar alltid nivå, aldrig bara att det är ditt bästa. Gränser för brons, silver och guld. Tider i sekunder, där lägre är bättre. Under brons är medaljen svart.
+const MGR={'5 km':[1500,1320,1200],'Milen':[3000,2700,2400],'Halvmaran':[7200,6300,5400],'Maran':[14400,12600,10800],'Längst':[10,21,42],'Höjdmeter':[100,250,500],'Mest på en vecka':[25,50,75],'Veckor i rad':[10,26,52]},sekt=t=>t.split(':').reduce((a,b)=>a*60+ +b,0),metall=(n,x)=>{const N=MGR[n],k=N[0]>N[1]?-1:1;return['guld','silver','brons'].find((_,i)=>k*x>=k*N[2-i])||'svart'};
 function medaljFor([n,s,v,u,x],L,langt){const e=el('');e.innerHTML=v;const tal=e.firstChild?e.firstChild.textContent.trim():'',num_=parseFloat(tal.replace(/\s/g,'').replace('−','-').replace(',','.'))||0,mell=(a,b,c)=>Math.max(b,Math.min(c,a)),d={namn:n+' '+e.textContent,v:tal,u:'',c:'guld'},tid=L.reduce((m,q)=>[Math.min(m[0],q.at),Math.max(m[1],q.at)],[9e15,0]),span=[manad(tid[0]),manad(tid[1])],D=STRK.find(q=>q[0]===n);let b;
  if(n==='Totalt'){Object.assign(d,{f:'varv',a:x<1500?Math.max(1,Math.round(x/25)*25):Math.round(x/100)*100,u:'km',c:niva(x,NK)});b=()=>({k:span})}
  else if(!s&&typeof x==='number'&&u===null){Object.assign(d,{f:'korn',a:Math.min(900,x),u:n,c:niva(x,NR)});b=()=>({k:span})}
@@ -583,6 +585,7 @@ function medaljFor([n,s,v,u,x],L,langt){const e=el('');e.innerHTML=v;const tal=e
  else if(n==='Varmast')Object.assign(d,{f:'varmt',a:mell(Math.abs(num_),4,48),c:'orange'});
  else if(n==='Blötast')Object.assign(d,{f:'vagor',a:mell(num_,2,9),u:'mm',c:'gra'});
  else if(n==='Blåsigast')Object.assign(d,{f:'vind',a:mell(num_,4,18),u:'m/s',c:'gra'});else return null;
+ if(MGR[n]&&!(s&&s.t))d.c=metall(n,D?sekt(tal):num_);
  if(typeof u==='string'){const m=/^(.*?)(?:\s(\d{4}))?$/.exec(u);b=()=>({k:[m[1],m[2]||''+(FI.ar||'')]})}
  if(s)b=()=>medRutt(s,langt);const sidor=b;
  return[d,sidor,s?{text:'Visa på kartan',gor:()=>{listaBort(true);hvalj(hrunda(s))}}:null]}
@@ -608,6 +611,9 @@ function nastaMed(){if(FI.typ!=='lop'||FI.ar||FI.plats||FI.del!==''||FI.man>=0||
  {let n=0,m=man(nu);if(!W.has(m))m-=7;while(W.has(m)){n++;m-=7}const p=post('Veckor i rad'),b=p?+p[2]:0,rest=b+1-n;if(n>1&&rest>0&&rest<=4)K.push([rest*9,med('Veckor i rad'),'Längsta sviten|'+rest+(rest===1?' vecka':' veckor')+' kvar'])}
  {const k=summa(L),q=k<1000?100:k<5000?500:1000,mal=(Math.floor(k/q)+1)*q,rest=mal-k;K.push([rest,{f:'varv',a:mal,v:heltal(mal),u:'km',c:niva(mal,NK)},`${ton_(NK,mal)}${heltal(mal)}${'\u00a0'}km|${num(rest)} kvar`])}
  {const n=L.length,mal=NR.find(x=>x>n)||(Math.floor(n/500)+1)*500,rest=mal-n;if(rest<=4)K.push([(rest-1)*7,{f:'korn',a:Math.min(900,mal),v:heltal(mal),u:'Rundor',c:niva(mal,NR)},ton_(NR,mal)+heltal(mal)+' rundor|'+rest+(rest===1?' runda':' rundor')+' kvar'])}
+ // Nästa nivå på en distans, när den är inom räckhåll
+ for(const[n,D]of STRK){const p=post(n);if(!p)continue;const t=Math.round(pb(p[1],D)),mal=MGR[n].find(g=>t>g);if(mal&&(t-mal)/t<=.06)K.push([(t-mal)/t*1500,{f:'timme',a:Math.round(D-.1),v:klocka(mal),u:Math.round(D-.1)+' km',c:metall(n,mal)},`${{brons:'Brons',silver:'Silver',guld:'Guld'}[metall(n,mal)]} på ${Math.round(D-.1)} km|${klocka(t-mal)} kvar`])}
+ {const p=post('Längst');if(p){const x=p[1].km,mal=MGR['Längst'].find(g=>x<g);if(mal&&mal-x<=8)K.push([(mal-x)*8,{f:'trappa',a:mal,v:mal+'',u:'km/runda',c:metall('Längst',mal)},`${mal} km i en runda|${num(mal-x)} kvar`])}}
  if(DELR&&SIL&&DELR[2]===FI.typ+FI.ar)for(const a of DELR[0]){const p=a.har/a.av,g=[[.5,'brons'],[.75,'silver'],[1,'guld']].find(x=>p<x[0]);if(!g||p<.2)continue;const rest=a.av*g[0]-a.har;K.push([rest*1.4,{f:'stad',a:SIL[a.i],id:'s'+a.i+a.n,andel:g[0],v:g[0]*100+'',u:a.n,c:g[1]},`${g[1][0].toUpperCase()+g[1].slice(1)} i ${a.n}|${meterO(rest)} kvar`])}
  const b=K.filter(x=>x[1]).sort((x,y)=>x[0]-y[0])[0];return b&&[{...b[1],namn:'Nästa medalj, '+b[2].replace('|',', '),lj:b[1].f==='stad'?.37:.06},b[2]]}
 let medSn=0;async function nastaRita(K){if(!SIL)SIL=await libfil('silhuett.json').catch(()=>null);if(!K.isConnected)return;const N=nastaMed();if(!N||K.dataset.t===N[1])return;K.dataset.t=N[1];const g=el('nastam'),b=medKnapp(N[0],null,null,true),t=el(''),p=document.createElement('p'),q=document.createElement('p');p.textContent='Nästa medalj';q.textContent=N[1].split('|')[1];t.append(p,q);g.append(b,t);g.style.cursor='pointer';g.onclick=e=>{if(!b.contains(e.target))b.click()};K.replaceChildren(g);medRita([b])}
@@ -634,8 +640,8 @@ const medDel=(a,pr)=>{const p=a.har/a.av,t=pr(a);return[{f:'stad',a:SIL[a.i],id:
 // Medaljerna du fick på rundan: högst tre, och inga alls om det inte blev något
 async function medEfter(s,D,A0){const L=logg,ut=[],langt=t=>new Date(t).toLocaleDateString('sv-SE',{day:'numeric',month:'short',year:'numeric'}).replace('.',''),in_=(n,v,x,c,p)=>{const m=medaljFor([n,s,v,undefined,x],L,langt);if(m){m[0].c=c||m[0].c;ut.push([p,m[0],m[1]])}};
  const plats=(M,min)=>{const x=M(s);if(x===null)return 0;const A=L.filter(q=>q!==s&&q.at!==s.at).map(M).filter(y=>y!==null&&isFinite(y));return A.length<min?0:1+A.filter(y=>y>=x).length};
- for(const[n,Q]of STRK){const r=plats(MATT[n],3);if(r&&r<4)in_(n,klocka(pb(s,Q)),0,['guld','silver','brons'][r-1],r*10+(r>1?5:0)-Q/50)}
- {const r=plats(MATT['Längst'],5);if(r&&r<4)in_('Längst',komma(s.km),0,['guld','silver','brons'][r-1],r*10+2+(r>1?5:0))}
+ for(const[n,Q]of STRK){const r=plats(MATT[n],3);if(r&&r<4)in_(n,klocka(pb(s,Q)),0,'',r*10+(r>1?5:0)-Q/50)}
+ {const r=plats(MATT['Längst'],5);if(r&&r<4)in_('Längst',komma(s.km),0,'',r*10+2+(r>1?5:0))}
  if(L.length>=20){const S_=[['Kallast',s.v&&grader(s.v[0])],['Varmast',s.v&&grader(s.v[0])],['Tidigast',kls(borjan(s))],['Senast',kls(borjan(s))],['Blötast',s.v&&s.v[1]*s.s/3600>=.1&&komma(s.v[1]*s.s/3600)],['Blåsigast',s.v&&s.v[3]>=3&&''+Math.round(s.v[3])]];for(const[n,v]of S_)if(v&&plats(MATT[n],20)===1)in_(n,v,0,'',18)}
  // Veckan, sviten och jämna kilometer: bara när just den här rundan tog dig över
  if(L.length>=10&&!s.t){const dag=t=>{const d=new Date(t);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5},man=d=>d-(d+3)%7,W=new Map();for(const q of L){const m=man(dag(borjan(q)));W.set(m,(W.get(m)||0)+q.km)}const m0=man(dag(borjan(s))),har=W.get(m0),topp=Math.max(0,...[...W].filter(([m])=>m!==m0).map(x=>x[1])),R=rekord(L),lagg=(n,p)=>{const r=R.find(r=>r[0]===n),m=r&&medaljFor(r,L,langt);if(m)ut.push([p,m[0],m[1]])};if(topp&&har>topp&&har-s.km<=topp)lagg('Mest på en vecka',12);
