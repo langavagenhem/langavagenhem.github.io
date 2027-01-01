@@ -138,8 +138,12 @@ function bakrad([a,b]){const ut=[],sp=.0022,skriv=(x,ner)=>{let N=rad_(x||'','l'
 function baktext(k){const R=k.filter(Boolean).map(t=>rad_(t,'l')),s=Math.min(.165,...R.map(N=>1.45/bredd(N,1))),h=s*1.32,ut=[];R.forEach((N,i)=>{const[a,b]=kanter(N);let x=-(a+b)/2*s;for(const[g,w]of N){ut.push([g,x,((R.length-1)/2-i)*h-s*CAP/2,s,0]);x+=w*s}});return ut}
 // Passar in punkter i en cirkel med radien RR
 const passa=(P,RR)=>{let a=9e9,b=9e9,c=-9e9,d=-9e9;for(const[x,y]of P){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}const mx=(a+c)/2,my=(b+d)/2;let h=1e-9;for(const[x,y]of P)h=Math.max(h,Math.hypot(x-mx,y-my));return([x,y])=>[(x-mx)*RR/h,(y-my)*RR/h]};
+// Kartans plats. Höga rundor flyttas upp och krymps så mycket som tempot under behöver, så att det aldrig når datumet.
+function kartplats(b){const f=passa(b.rutt.flat(),.56);if(!b.t)return f;const Y=b.rutt.flat().map(p=>f(p)[1]),lo=Math.min(...Y),h=Math.max(...Y)-lo,BOT=-.40;if(lo>=BOT)return f;const k=Math.min(1,.98/h);return p=>{const[x,y]=f(p);return[x*k,BOT+(y-lo)*k]}}
+// Snittempot: en liten rad precis under kartan
+function undertext(b){const f=kartplats(b),y=Math.min(...b.rutt.flat().map(p=>f(p)[1]))-.065-.12*CAP,N=rad_(b.t,'l'),[l,h]=kanter(N);let x=-(l+h)/2*.12;return N.map(([g,w])=>{const q=[g,x,y,.12,0];x+=w*.12;return q})}
 function bakbild(b){const c=duk(),g=c.getContext('2d'),X=x=>(1+x)*512,Y=y=>(1-y)*512;g.fillStyle=g.strokeStyle='#fff';g.lineJoin=g.lineCap='round';const dra=P=>{g.beginPath();P.forEach(([x,y],i)=>i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y)))};
- if(b.rutt){const f=passa(b.rutt.flat(),.56);g.lineWidth=14;for(const L of b.rutt){dra(L.map(f));g.stroke()}}
+ if(b.rutt){const f=b.rutt.length?kartplats(b):0;g.lineWidth=14;for(const L of b.rutt){dra(L.map(f));g.stroke()}}
  else if(b.alla){const f=passa(b.alla.flat(),.60);g.lineWidth=b.alla.length>150?2.2:b.alla.length>40?3:5;g.globalAlpha=b.alla.length>150?.62:b.alla.length>40?.8:1;for(const L of b.alla){dra(L.map(f));g.stroke()}g.globalAlpha=1}
  else if(b.form){const Q=punkter(b.form);dra(Q.map(passa(Q,.60)));g.closePath();g.fill()}
 
@@ -149,7 +153,7 @@ const nyckel=d=>[d.f,typeof d.a==='number'||!d.id?JSON.stringify(d.a):d.id,d.and
 function delar(d){const k=nyckel(d);let F=cache.get(k);if(!F){const f=FORM[d.f](d.a,d);F={G:[...geometri(f.y),...(f.x||[])],hav:f.hav,t:f.t};if(cache.size>30){const[a,b]=cache.entries().next().value;[...b.G,...(b.hav||[])].forEach(g=>g.dispose());cache.delete(a)}cache.set(k,F)}return F}
 let bakG=null;
 // En baksida är {k:[överst, nederst], rutt|alla|form}. Finns ingen karta står bara texten där, i mitten.
-function baksida(d,b){const c=TON[d.c],B=new T.Group(),karta=b.rutt||b.alla||b.form,tx=mask(karta?bakrad(b.k):baktext(b.k)),g=tx.getContext('2d');if(karta)g.drawImage(bakbild(b),0,0);if(c===SVART)B.add(yttext(tx,c,0,'blast'));else{const q=duk(),e=q.getContext('2d',{willReadFrequently:true});e.fillStyle='#fff';e.beginPath();e.arc(512,512,.944*512,0,7);e.fill();e.globalCompositeOperation='destination-out';e.drawImage(tx,0,0);B.add(yttext(q,c,0,'matt'))}B.position.z=.0035-.095;B.rotation.y=PI;return B}
+function baksida(d,b){const c=TON[d.c],B=new T.Group(),karta=b.rutt||b.alla||b.form,tx=mask(karta?bakrad(b.k).concat(b.t&&b.rutt&&b.rutt.length?undertext(b):[]):baktext(b.k)),g=tx.getContext('2d');if(karta)g.drawImage(bakbild(b),0,0);if(c===SVART)B.add(yttext(tx,c,0,'blast'));else{const q=duk(),e=q.getContext('2d',{willReadFrequently:true});e.fillStyle='#fff';e.beginPath();e.arc(512,512,.944*512,0,7);e.fill();e.globalCompositeOperation='destination-out';e.drawImage(tx,0,0);B.add(yttext(q,c,0,'matt'))}B.position.z=.0035-.095;B.rotation.y=PI;return B}
 function bygg(d){const F=delar(d),c=TON[d.c],mat=material(c),O=new T.Group(),X=new T.Group(),m=(g,q)=>{const o=new T.Mesh(g,q);o.castShadow=q===mat;o.receiveShadow=!g.userData.kant;return o};
  for(const g of F.G)X.add(m(g,mat));if(F.hav){const hm=new T.MeshPhysicalMaterial({color:new T.Color(c).multiplyScalar(.30),metalness:1,roughness:.5});for(const g of F.hav)X.add(m(g,hm))}
  {const o=yttext(mask(satt(d,F.t)),c,F.t[2]+.005,'blast');if(d.lj!==undefined){o.material.emissive=new T.Color(c);o.material.emissiveIntensity=LYS}X.add(o)}X.scale.z=.62;bakG=bakG||geometri([bak()])[0];O.add(X,m(bakG,mat));

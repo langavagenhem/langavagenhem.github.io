@@ -1,5 +1,5 @@
 {
-const V='183',$=i=>document.getElementById(i),B=document.body.classList;
+const V='184',$=i=>document.getElementById(i),B=document.body.classList;
 // Allt sparas bara på telefonen
 // Går minnet inte att läsa försöker appen igen. Den låtsas aldrig att det är tomt och byter aldrig ut nyckeln om det finns något som är låst med den.
 const LF={db:0,las:new Set(),las_upp:new Set(),nyckel:''},vanta_=ms=>new Promise(r=>setTimeout(r,ms));
@@ -617,9 +617,9 @@ function medaljFor([n,s,v,u,x],L,langt){const e=el('');e.innerHTML=v;const tal=e
  else if(n==='Blåsigast')Object.assign(d,{f:'vind',a:mell(num_,4,18),u:'m/s',c:'gra'});else return null;
  if(MGR[n]&&!(s&&s.t))d.c=metall(n,D?sekt(tal):num_);
  if(typeof u==='string'){const m=/^(.*?)(?:\s(\d{4}))?$/.exec(u);b=()=>({k:[m[1],m[2]||''+(FI.ar||'')]})}
- if(s)b=()=>medRutt(s,langt);const sidor=b;
+ if(s)b=()=>medRutt(s,langt,s.t==='cykel'||n==='Snabbast'||!s.km?'':klocka(D?sekt(tal)/D[1]:s.s/s.km)+' /km');const sidor=b;
  return[d,sidor,s?{text:'Visa på kartan',gor:()=>{listaBort(true);hvalj(hrunda(s))}}:null]}
-const medRutt=(s,langt)=>({k:[hnamn(s)||(s.t?TYPL[s.t][0]:'Runda'),langt(s.at)],rutt:(s.p&&s.p.length?packaUpp(s.p):[s.l||[]]).filter(q=>q.length>1).map(q=>platt(q))});
+const medRutt=(s,langt,t)=>({t,k:[hnamn(s)||(s.t?TYPL[s.t][0]:'Runda'),langt(s.at)],rutt:(s.p&&s.p.length?packaUpp(s.p):[s.l||[]]).filter(q=>q.length>1).map(q=>platt(q))});
 function medKnapp(d,bak,knapp,fast){const b=document.createElement('button'),i=new Image,lage={bak:false};b.className='med';b.setAttribute('aria-label',d.namn);i.alt='';i.draggable=false;b.append(i);let svept=0;b.onclick=()=>{if(Date.now()-svept<350)return;medmod().then(m=>m.oppna(d,bak,knapp,lage.bak,false,b,fast&&b.closest('.nastam'))).catch(e=>{console.log('medalj',''+e);knapp&&knapp.gor()})};b.rita=async()=>{const w=await medBild(d);i.src=w;await i.decode().catch(()=>{});i.classList.add('in')};
  // Dra i sidled så snurrar medaljen på plats. Tryck öppnar den.
  if(fast)return b;let id=-1,x0=0,y0=0,x1=0,t1=0,las=false,m=null,vant=0;const k=()=>2.6/Math.max(120,b.clientWidth),luta=()=>{i.style.transition='none';i.style.transform=vant?`perspective(620px) rotateY(${Math.max(-78,Math.min(78,vant*k()*57.3))}deg)`:''},rak=()=>{i.style.transition=i.style.transform=''};
