@@ -12,7 +12,15 @@ async function hamta(v) {
   return true
 }
 oninstall = () => skipWaiting();
-onactivate = e => e.waitUntil(clients.claim());
+// När den här filen är ny kan sidan som är öppen vara gammal. Den tillfrågas om sin version och byts ut direkt om den är gammal eller inte svarar.
+const fraga = c => new Promise(ok => { const k = new MessageChannel(), t = setTimeout(() => ok(0), 1500); k.port1.onmessage = e => { clearTimeout(t); ok(+e.data || 0) }; c.postMessage({ vem: 1 }, [k.port2]) });
+onactivate = e => e.waitUntil((async () => {
+  await clients.claim();
+  try {
+    const v = +(await (await fetch('v.txt?' + Date.now(), { cache: 'no-store' })).text()).trim(); if (!v || !await hamta(v)) return;
+    for (const c of await clients.matchAll({ type: 'window' })) if (await fraga(c) < 178) c.navigate('./?v=' + v + '.' + Date.now()).catch(() => {}) // väntar inte in bytet, då låser det sig
+  } catch {}
+})());
 onmessage = e => { if (e.data && e.data.hamta) e.waitUntil(hamta(e.data.hamta).catch(() => false).then(ok => e.ports[0] && e.ports[0].postMessage(ok))) };
 onfetch = e => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return;
